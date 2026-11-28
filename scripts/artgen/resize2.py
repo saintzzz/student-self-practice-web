@@ -11,6 +11,7 @@ MANIFESTS = [
     Path(__file__).parent / 'manifest2.mjs',
     Path(__file__).parent / 'manifest-cr148.mjs',
     Path(__file__).parent / 'manifest-p18.mjs',
+    Path(__file__).parent / 'manifest-p19-tet.mjs',
 ]
 # Non-JSON manifests (JS literal entries) handled by stem glob below.
 GLOBS = [('land-', 'lands', 1024, 88), ('emblem-', 'emblems', 512, 85)]

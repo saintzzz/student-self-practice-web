@@ -15,7 +15,7 @@ Nguồn: `docs/reviews/REVIEW-SYNTHESIS.md` + `GAMEFI-DESIGN-po.md` roadmap
 | P2-4 | "Đảo bí mật" mở khi trail xong vòng 1 | Làm |
 | P2-6 | "Giờ nghỉ" banner + parent toggle | Làm |
 | P1-8 | Class co-op weekly goal (rpc) | **Shipped CR-149** - migration 0083 + ClassLanternCard |
-| P2-5 | Seasonal trail variants | Defer - cần artgen |
+| P2-5 | Seasonal trail variants | **Shipped** - season.ts + LandArt chain (`-tet` trong window 15/1-10/3), art pending manifest-p19-tet |
 | P1-10 | 5+3 `artImage` game cards | Defer - cần artgen (không có key) |
 
 ## Thiết kế
@@ -96,7 +96,12 @@ Nguồn: `docs/reviews/REVIEW-SYNTHESIS.md` + `GAMEFI-DESIGN-po.md` roadmap
 ## Deferred (ghi nợ, có design)
 - **P1-8 class co-op**: cần rpc aggregate `class_week_lanterns`
   (sum batch-completed của members theo tuần) + RLS - migration riêng.
-- **P2-5 seasonal**: cần artgen land seasonal variants.
+- ~~**P2-5 seasonal**~~ **DONE (code)**: `src/lib/ui/season.ts` - bảng
+  SEASONS date-windowed (tet: 15/1-10/3, cover mọi năm drift + tuần
+  trang trí trước/sau). `LandArt` prepend `land-{key}-tet.webp` đầu
+  chain, fallback tự lo khi file chưa gen. Ambient loop skip khi
+  seasonal active (video vẽ scene thường). Art: `manifest-p19-tet.mjs`
+  (5 lands) chạy sau manifest-p18.
 - ~~**artgen queue**~~ **DONE** (`444d8c2`, Google Flow lane
   `run-flow.mjs`): pet 4/5 x3, sticker-mystery-island + 10 trail
   stickers, 8 games card art, grape single-berry art. Grape vẫn ngoài

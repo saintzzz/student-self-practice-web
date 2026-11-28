@@ -1,5 +1,6 @@
 import { forwardRef, useState, type CSSProperties } from 'react';
 import { LANDS, type SceneTone } from '../../lib/ui/theme';
+import { seasonKey } from '../../lib/ui/season';
 import { scene } from '../../lib/ui/tokens';
 import LandScene, { type LandSceneProps } from './LandScene';
 import LoopingVideo from '../LoopingVideo';
@@ -38,9 +39,19 @@ const LandArt = forwardRef<HTMLDivElement, LandSceneProps>(function LandArt(
   /* CR-116: day tone prefers the `-day` art variant (bright midday
      scenes). Chain: day file -> base file -> vector LandScene, so a
      land without a generated day variant still renders its dusk art
-     instead of collapsing to the flat vector. */
-  const chain = resolvedTone === 'day' ? [baseSrc.replace(/\.webp$/, '-day.webp'), baseSrc] : [baseSrc];
+     instead of collapsing to the flat vector. CR-148 P2-5: inside a
+     season window the `-{season}` variant jumps the chain; a missing
+     seasonal file fails through silently like any other link. */
+  const season = seasonKey();
+  const chain = [
+    ...(season ? [baseSrc.replace(/\.webp$/, `-${season}.webp`)] : []),
+    ...(resolvedTone === 'day' ? [baseSrc.replace(/\.webp$/, '-day.webp')] : []),
+    baseSrc,
+  ];
   const src = chain.find((s) => !failedFiles.includes(s));
+  /* The ambient loop was generated from the NON-seasonal scene - over
+     seasonal art the motion would fade in a different painting. */
+  const seasonalActive = season !== null && src === chain[0];
 
   if (!src) {
     return <LandScene ref={ref} land={resolvedLand} variant={variant} tone={resolvedTone} journey={journey} />;
@@ -90,7 +101,7 @@ const LandArt = forwardRef<HTMLDivElement, LandSceneProps>(function LandArt(
         {/* CR-150: ambient loop overlays the same slot as the still
             art - identical crop/filter/mask so the motion reads as the
             same scene, just alive. Missing clip hides itself. */}
-        {LAND_LOOPS.has(resolvedLand) && (
+        {LAND_LOOPS.has(resolvedLand) && !seasonalActive && (
           <LoopingVideo
             src={`/videos/land-${resolvedLand}-loop.mp4`}
             poster={src}

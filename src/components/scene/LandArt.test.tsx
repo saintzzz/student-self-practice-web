@@ -1,6 +1,22 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import LandArt from './LandArt';
+import { seasonKey } from '../../lib/ui/season';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('seasonKey (CR-148 P2-5)', () => {
+  it('returns tet inside the lunar-new-year window, null outside', () => {
+    expect(seasonKey(new Date('2026-02-17'))).toBe('tet');
+    expect(seasonKey(new Date('2026-01-15'))).toBe('tet');
+    expect(seasonKey(new Date('2026-03-10'))).toBe('tet');
+    expect(seasonKey(new Date('2026-01-14'))).toBeNull();
+    expect(seasonKey(new Date('2026-03-11'))).toBeNull();
+    expect(seasonKey(new Date('2026-11-28'))).toBeNull();
+  });
+});
 
 describe('LandArt', () => {
   it('renders the generated land art with the LandScene data contract', () => {
@@ -85,5 +101,32 @@ describe('LandArt', () => {
     render(<LandArt land="jungle" variant="strip" tone="night" />);
     const img = screen.getByTestId('land-scene').querySelector('img');
     expect(img?.getAttribute('src')).toBe('/images/lands/land-jungle.webp');
+  });
+
+  /* CR-148 P2-5: inside the season window the -tet file leads the chain
+     and falls through to -day/base like any other link. */
+  it('prefers the seasonal variant inside the Tet window', () => {
+    vi.setSystemTime(new Date('2026-02-17'));
+    render(<LandArt land="town" variant="strip" tone="day" />);
+    const img = screen.getByTestId('land-scene').querySelector('img');
+    expect(img?.getAttribute('src')).toBe('/images/lands/land-town-tet.webp');
+  });
+
+  it('falls through to the -day variant when the seasonal file is missing', () => {
+    vi.setSystemTime(new Date('2026-02-17'));
+    render(<LandArt land="town" variant="strip" tone="day" />);
+    fireEvent.error(screen.getByTestId('land-scene').querySelector('img')!);
+    const next = screen.getByTestId('land-scene').querySelector('img');
+    expect(next?.getAttribute('src')).toBe('/images/lands/land-town-day.webp');
+  });
+
+  it('skips the ambient loop while seasonal art is active', () => {
+    vi.setSystemTime(new Date('2026-02-17'));
+    render(<LandArt land="city" variant="hero" tone="day" />);
+    const root = screen.getByTestId('land-scene');
+    expect(root.querySelector('video')).toBeNull();
+    /* Seasonal file missing -> normal art + the loop comes back. */
+    fireEvent.error(root.querySelector('img')!);
+    expect(screen.getByTestId('land-scene').querySelector('video')).not.toBeNull();
   });
 });
