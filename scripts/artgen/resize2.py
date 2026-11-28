@@ -1,6 +1,6 @@
 # Mass-regen post-process: artgen-out/{id}.png -> the `out` path carried
 # inside each manifest2 entry (exact same path -> bank rows stay valid).
-import sys, io, json, re
+import sys, io, json, re, subprocess
 from pathlib import Path
 from PIL import Image
 
@@ -17,11 +17,15 @@ MANIFESTS = [
 GLOBS = [('land-', 'lands', 1024, 88), ('emblem-', 'emblems', 512, 85)]
 
 def entries():
-    # Cheap parse: manifest2.mjs is `export const ASSETS = [...]` (JSON).
+    # Parse through node so JS manifests with template literals / shared
+    # prompt constants work - json.loads only handles pure-JSON arrays.
     out = []
     for m in MANIFESTS:
-        txt = m.read_text(encoding='utf-8')
-        out.extend(json.loads(txt[txt.index('['):txt.rindex(']') + 1]))
+        src = subprocess.run(
+            ['node', '-e', f'import("{m.as_uri()}").then((m) => console.log(JSON.stringify(m.ASSETS)))'],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        out.extend(json.loads(src))
     # manifest-lands entries are JS literals (template prompts) - derive
     # the same record from the id stem + GLOBS table instead.
     for prefix, sub, size, q in GLOBS:

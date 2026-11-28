@@ -10,6 +10,10 @@ import LoopingVideo from '../LoopingVideo';
  *  Exported for LandShell's ungated motion toggle (r256). */
 export const LAND_LOOPS = new Set(['playground', 'town', 'jungle', 'city', 'space']);
 
+/* CR-148 P2-5 (r263): only the five generated lands get seasonal art -
+   gate the lookup so sky/brand/map never burn a 404 in the window. */
+const SEASONAL_LANDS = LAND_LOOPS;
+
 /**
  * Bespoke generated scene art (ChatGPT soft-3D storybook render per
  * land) replacing the flat vector strip in the most visible slots.
@@ -42,7 +46,7 @@ const LandArt = forwardRef<HTMLDivElement, LandSceneProps>(function LandArt(
      instead of collapsing to the flat vector. CR-148 P2-5: inside a
      season window the `-{season}` variant jumps the chain; a missing
      seasonal file fails through silently like any other link. */
-  const season = seasonKey();
+  const season = SEASONAL_LANDS.has(resolvedLand) ? seasonKey() : null;
   const chain = [
     ...(season ? [baseSrc.replace(/\.webp$/, `-${season}.webp`)] : []),
     ...(resolvedTone === 'day' ? [baseSrc.replace(/\.webp$/, '-day.webp')] : []),
