@@ -39,7 +39,7 @@ const UPLOAD = 'https://androidpublisher.googleapis.com/upload/androidpublisher/
 const TRACK = process.argv.find((a) => a.startsWith('--track='))?.slice(8) || 'production';
 const STATUS = process.argv.find((a) => a.startsWith('--status='))?.slice(9) || 'completed';
 const RELEASE_NAME = '1.0.0';
-const RELEASE_NOTES_VI = 'Phát hành đầu tiên.';
+const RELEASE_NOTES_VI = process.argv.find((a) => a.startsWith('--notes='))?.slice(8) || 'Phát hành đầu tiên.';
 
 const LISTINGS = {
   'vi': {
@@ -231,6 +231,9 @@ if (cmd === 'check') {
   try {
     await uploadImage(editId, 'icon', ICON_PATH);
     await uploadImage(editId, 'featureGraphic', join(ASSETS_DIR, 'feature-graphic.png'));
+    // Screenshot uploads append to existing ones; clearing first keeps the
+    // set under Play's 8-per-language cap across repeat runs.
+    await api('DELETE', `/edits/${editId}/listings/vi/phoneScreenshots`).catch(() => {});
     for (const f of ['01-entry.png', '02-home.png', '03-practice.png', '04-report.png']) {
       const fp = join(ASSETS_DIR, f);
       if (existsSync(fp)) {
@@ -251,7 +254,8 @@ if (cmd === 'check') {
     await writeListings(editId);
     await uploadImage(editId, 'icon', ICON_PATH);
     await uploadImage(editId, 'featureGraphic', join(ASSETS_DIR, 'feature-graphic.png'));
-    // phone screenshots: individual uploads
+    // phone screenshots: individual uploads (clear first - they append)
+    await api('DELETE', `/edits/${editId}/listings/vi/phoneScreenshots`).catch(() => {});
     for (const f of ['01-entry.png', '02-home.png', '03-practice.png', '04-report.png']) {
       const fp = join(ASSETS_DIR, f);
       if (existsSync(fp)) {
