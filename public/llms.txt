@@ -1,0 +1,16 @@
+# English Arena - VieSchool
+
+> Nền tảng luyện tiếng Anh trực tuyến cho học sinh tiểu học Việt Nam (lớp 1-5) theo chương trình SGK mới. Bài tập tương tác, phonics, nghe-nói-đọc-viết, thi thử. Tại ea.vieschool.com.
+
+## Guides
+
+- [Luyện thi tiếng Anh trực tuyến tiểu học](https://ea.vieschool.com/guides/luyen-thi-tieng-anh-truc-tuyen-tieu-hoc): Cách luyện thi online hiệu quả cho HS tiểu học
+- [Phonics học sinh tiểu học](https://ea.vieschool.com/guides/phonics-hoc-sinh-tieu-hoc): Lộ trình phonics cho trẻ VN - nền tảng đọc phát âm
+- [Học tiếng Anh theo SGK](https://ea.vieschool.com/guides/hoc-tieng-anh-theo-sgk): Bám sát chương trình GDPT 2018 từng lớp
+- [Luyện tiếng Anh lớp 3](https://ea.vieschool.com/guides/luyen-tieng-anh-lop-3), [lớp 4](https://ea.vieschool.com/guides/luyen-tieng-anh-lop-4), [lớp 5](https://ea.vieschool.com/guides/luyen-tieng-anh-lop-5)
+
+## Pages
+
+- [Trang chủ](https://ea.vieschool.com/): Giới thiệu sản phẩm
+- [Mua tài khoản](https://ea.vieschool.com/mua): Gói học và giá
+- [Thi cúp](https://ea.vieschool.com/thi-cup): Cuộc thi tiếng Anh trực tuyến
