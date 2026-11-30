@@ -13,6 +13,7 @@ import {
   type ListRow,
   type ReportSkillStudentRow,
 } from '../lib/assignments';
+import ClassTroubleCard from './ClassTroubleCard';
 import ReviewQueueCard from './ReviewQueueCard';
 import OutreachTab from './admin/OutreachTab';
 import BulkImportCard from './admin/BulkImportCard';
@@ -497,6 +498,7 @@ export default function AdminScreen({ account, onSignOut, onPractice }: AdminScr
           {results !== null && (
             <WeeklyReport results={results} classes={classes} enrolled={enrolled} />
           )}
+          <ClassTroubleCard classes={classes} />
           {results === null && <p className={BODY}>Đang tải...</p>}
           {results !== null && results.length === 0 && (
             <p className={BODY} data-testid="progress-empty">

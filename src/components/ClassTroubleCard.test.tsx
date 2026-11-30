@@ -1,0 +1,64 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { fireEvent, render, waitFor } from '@testing-library/react';
+import ClassTroubleCard from './ClassTroubleCard';
+import { classPracticeTrouble, type ClassTroubleReport } from '../lib/classTrouble';
+
+vi.mock('../lib/classTrouble', () => ({
+  classPracticeTrouble: vi.fn(async () => ({ data: null, error: null })),
+}));
+
+const CLASSES = [
+  { id: 'c1', name: 'Lớp 3A' },
+  { id: 'c2', name: 'Lớp 4B' },
+];
+
+const REPORT: ClassTroubleReport = {
+  days: 30,
+  roster: 12,
+  learnersWithEvents: 9,
+  events: 400,
+  skills: [
+    { skill: 'grammar-use-of-english', subject: 'english', attempts: 40, wrong: 18, accuracy: 55, learnersWeak: 3 },
+  ],
+  questions: [
+    { questionId: 'q9', prompt: 'She ___ to school every day.', skill: 'grammar-use-of-english', attempts: 20, wrong: 12, learnersMissed: 4 },
+  ],
+};
+
+const ok = (data: ClassTroubleReport) => ({ data, error: null });
+
+describe('ClassTroubleCard', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('does not fetch until a class is picked', () => {
+    render(<ClassTroubleCard classes={CLASSES} />);
+    expect(classPracticeTrouble).not.toHaveBeenCalled();
+  });
+
+  it('renders skills + most-missed questions for the picked class', async () => {
+    vi.mocked(classPracticeTrouble).mockResolvedValue(ok(REPORT));
+    const { getByTestId } = render(<ClassTroubleCard classes={CLASSES} />);
+    fireEvent.change(getByTestId('trouble-class'), { target: { value: 'c1' } });
+    await waitFor(() => expect(classPracticeTrouble).toHaveBeenCalledWith('c1', 30));
+    await waitFor(() => expect(getByTestId('trouble-skills')).toBeTruthy());
+    expect(getByTestId('trouble-coverage').textContent).toContain('9/12 HS');
+    expect(getByTestId('trouble-skills').textContent).toContain('Ngữ pháp');
+    expect(getByTestId('trouble-skills').textContent).toContain('55%');
+    expect(getByTestId('trouble-questions').textContent).toContain('She ___ to school every day.');
+    expect(getByTestId('trouble-questions').textContent).toContain('4 HS');
+  });
+
+  it('shows the honest empty state when data is thin', async () => {
+    vi.mocked(classPracticeTrouble).mockResolvedValue(ok({ ...REPORT, skills: [], questions: [] }));
+    const { getByTestId } = render(<ClassTroubleCard classes={CLASSES} />);
+    fireEvent.change(getByTestId('trouble-class'), { target: { value: 'c2' } });
+    await waitFor(() => expect(getByTestId('trouble-empty')).toBeTruthy());
+  });
+
+  it('shows an error state on RPC failure', async () => {
+    vi.mocked(classPracticeTrouble).mockResolvedValue({ data: null, error: 'forbidden' });
+    const { getByTestId } = render(<ClassTroubleCard classes={CLASSES} />);
+    fireEvent.change(getByTestId('trouble-class'), { target: { value: 'c1' } });
+    await waitFor(() => expect(getByTestId('trouble-error')).toBeTruthy());
+  });
+});
