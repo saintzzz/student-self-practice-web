@@ -5,17 +5,22 @@ CR candidates ranked by expected impact x feasibility. Source reports:
 
 | # | Candidate | Evidence | Status |
 |---|---|---|---|
-| 1 | **Science misconception distractors + per-option why-wrong feedback** (CR-144) - replace junk distractors with documented K-5 misconceptions, "tai sao sai" hint per option, misconception-first fact growth | POE meta g=1.015 elementary; misconception literature; CR-137 pattern proven on EN | shipped W48 (23,741 live science MCQs patched + Playwright-verified; pending deploy + external review) |
-| 2 | **math-vi live arena** (CR-143) - extend arenaLive realtime races to math bank, accuracy-first scoring, same-seed | VioEdu đấu trường 5M+ students; meta-analysis: competition+collab strongest behavioral combo | filed W47 - next in queue |
-| 3 | **Predict-first science round** (CR-145) - child commits to a prediction before the correct claim appears, then reconciles | POE meta-analysis g=0.979 overall / g=1.015 elementary | filed W48 |
-| 4 | **Strategy-aware adaptivity** - response-time + error-pattern signals into fetch_questions_adaptive | DreamBox strategy-tracking (37 as tens vs singles) | backlog - latency_ms now logged in qb_attempt_events; needs selection-signal design |
-| 5 | **Productive-struggle puzzle bank** - logic/pattern/multi-step puzzles for Nâng cao | Beast Academy puzzle-first engagement | backlog - content authoring cost |
-| 6 | **Science fact imagery** - picture pairing on concrete science terms | IOE primary format is word<->picture; imagery studies favor delayed recall BUT provided-picture evidence is mixed (image CREATION beats provided pictures) | backlog - asset cost; consider "draw it" prompt instead |
-| 7 | **Collectible depth pass** - sticker rarity tiers + album completeness display | Blooket Blooks = replay driver | backlog - marginal evidence; needs more album content first |
-| 8 | **Teacher-awarded recognition** - class points for effort/teamwork | ClassDojo: on-task up, learning outcomes unproven; grades 1-2 null; never rank | backlog - needs teacher dashboard; design constraint: effort/team only |
-| 9 | **Narrative/comic wrapper** - characters + unit arcs | Beast Academy, Prodigy | deferred - highest content cost |
-| 10 | **Phenomenon-anchored video units** - Mystery Science analog | BrainPOP transfer ES=1.00 but tied to a produced-video library; Mystery Science itself has no included efficacy study | deferred - highest content cost |
-| 11 | **Team/coop arena mode** - pairs/small-team races | Meta-analysis: competition+collab combo | backlog - after CR-143 proves arena engagement |
+| 1 | **Class practice trouble-spots** (CR-152) - per-skill accuracy + struggling-learner count + most-missed bank questions on the teacher progress tab, 30-day window | IXL Trouble Spots + Azota "cau sai nhieu" parity; DMT meta ES=.14 primary; Zearn teacher-report usage | in-SDLC W49 |
+| 2 | **Teacher weekly digest email** (CR-153) - teacher_contacts opt-in/verify + send_teacher_weekly_digest + cron; per-class personalized stats | Zearn megastudy N=140k teachers: personalized-data nudge +5.06% student math progress, +2.26% vs generic | filed W49 |
+| 3 | **math-vi live arena** (CR-143) - extend arenaLive realtime races to math bank, accuracy-first scoring, same-seed | VioEdu đấu trường 5M+ students; meta-analysis: competition+collab strongest behavioral combo | filed W47 - next in queue |
+| 4 | **Missed-assignment line in parent digest** (CR-154) - extend weekly_report_html with open/overdue assignments per child | Bergman-Chan RCT: missed-assignment alerts drove -27% course failures | filed W49 |
+| 5 | **Predict-first science round** (CR-145) - child commits to a prediction before the correct claim appears, then reconciles | POE meta-analysis g=0.979 overall / g=1.015 elementary | filed W48 |
+| 6 | **Strategy-aware adaptivity** - response-time + error-pattern signals into fetch_questions_adaptive | DreamBox strategy-tracking (37 as tens vs singles) | backlog - latency_ms now logged in qb_attempt_events; needs selection-signal design |
+| 7 | **Live class monitor** - real-time roster view of who is practicing now + stuck alerts | Inq-ITS RCT: alerted teachers helped 2x students; IXL Real-Time Center | backlog - our usage is async at-home; needs per-class presence channel; after CR-153 proves teacher channel engagement |
+| 8 | **Teacher utilities pack** - CSV export of progress/assignment reports + printable phiếu bài tập | Khan CSV export; Azota/OLM xuat Excel + in phieu = VN table stakes | backlog - utility not learning evidence; batch when a cycle has slack |
+| 9 | **Productive-struggle puzzle bank** - logic/pattern/multi-step puzzles for Nâng cao | Beast Academy puzzle-first engagement | backlog - content authoring cost |
+| 10 | **Science fact imagery** - picture pairing on concrete science terms | IOE primary format is word<->picture; imagery studies favor delayed recall BUT provided-picture evidence is mixed (image CREATION beats provided pictures) | backlog - asset cost; consider "draw it" prompt instead |
+| 11 | **Collectible depth pass** - sticker rarity tiers + album completeness display | Blooket Blooks = replay driver | backlog - marginal evidence; needs more album content first |
+| 12 | **Teacher-awarded recognition** - class points for effort/teamwork | ClassDojo: on-task up, learning outcomes unproven; grades 1-2 null; never rank | backlog - design constraint: effort/team only; blocked on teacher dashboard growth |
+| 13 | **Team/coop arena mode** - pairs/small-team races | Meta-analysis: competition+collab combo | backlog - after CR-143 proves arena engagement |
+| 14 | **Narrative/comic wrapper** - characters + unit arcs | Beast Academy, Prodigy | deferred - highest content cost |
+| 15 | **Phenomenon-anchored video units** - Mystery Science analog | BrainPOP transfer ES=1.00 but tied to a produced-video library; Mystery Science itself has no included efficacy study | deferred - highest content cost |
+| 16 | **AI teacher assistant** - Khanmigo-analog question drafting + report summaries | No K-5 outcome evidence; flexible-provider AI rule exists | deferred - scope large, evidence nil |
 
 ## Done / absorbed
 
@@ -25,6 +30,8 @@ CR candidates ranked by expected impact x feasibility. Source reports:
 - Distractor-aware misconception feedback - shipped CR-137 (W46)
 - Verdict mascot reaction + session combo - shipped CR-139 (W46)
 - Server-truth streak + separated daily goal - shipped CR-138 (W47)
+- Science misconception distractors + per-option why-wrong feedback - shipped CR-144 (W48; external-review clean r224)
+- Weekly parent digest email - shipped CR-31 + KUX-12 (verified contacts, cron+Resend)
 
 ## Dropped (do not resurrect without new evidence)
 
@@ -33,3 +40,5 @@ CR candidates ranked by expected impact x feasibility. Source reports:
 - Hearts/lives punitive mechanics - W46-ux
 - Pay-to-win loops - W46-ux
 - Virtual-lab / hands-on simulation layer (Slavin: materials alone ES=+0.02) - W48
+- Interactive-slide lesson layer (Pear Deck/Nearpod analog: thin evidence, huge build; ClassShow covers sync surface) - W49
+- Parent portal for teacher-visible data (Bergman-Chan: ~27% portal use; push beats pull - digest already exists) - W49
