@@ -5,7 +5,7 @@ CR candidates ranked by expected impact x feasibility. Source reports:
 
 | # | Candidate | Evidence | Status |
 |---|---|---|---|
-| 1 | **Class practice trouble-spots** (CR-152) - per-skill accuracy + struggling-learner count + most-missed bank questions on the teacher progress tab, 30-day window | IXL Trouble Spots + Azota "cau sai nhieu" parity; DMT meta ES=.14 primary; Zearn teacher-report usage | in-SDLC W49 |
+| 1 | **Class practice trouble-spots** (CR-152) - per-skill accuracy + struggling-learner count + most-missed bank questions on the teacher progress tab, 30-day window | IXL Trouble Spots + Azota "cau sai nhieu" parity; DMT meta ES=.14 primary; Zearn teacher-report usage | shipped W49 (055afc9, r268 clean) |
 | 2 | **Teacher weekly digest email** (CR-153) - teacher_contacts opt-in/verify + send_teacher_weekly_digest + cron; per-class personalized stats | Zearn megastudy N=140k teachers: personalized-data nudge +5.06% student math progress, +2.26% vs generic | filed W49 |
 | 3 | **math-vi live arena** (CR-143) - extend arenaLive realtime races to math bank, accuracy-first scoring, same-seed | VioEdu đấu trường 5M+ students; meta-analysis: competition+collab strongest behavioral combo | filed W47 - next in queue |
 | 4 | **Missed-assignment line in parent digest** (CR-154) - extend weekly_report_html with open/overdue assignments per child | Bergman-Chan RCT: missed-assignment alerts drove -27% course failures | filed W49 |
