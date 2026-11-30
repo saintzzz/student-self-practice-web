@@ -106,8 +106,9 @@ begin
     having count(*) filter (where not is_correct) >= 2
        and count(distinct learner_id) filter (where not is_correct) >= 2
     -- r265: rank INSIDE the limit - "most learners blocked" first.
+    -- r266: CR-152 specifies a top-five report - cap at 5.
     order by learners_missed desc, wrong desc, question_id
-    limit 8
+    limit 5
   ) t;
 
   return jsonb_build_object(
