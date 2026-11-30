@@ -62,16 +62,19 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
         ))}
       </select>
 
-      {loading && <p className={BODY} data-testid="trouble-loading">Đang tải...</p>}
-      {error && <p className={`${BODY} text-rose-600`} data-testid="trouble-error">Không tải được báo cáo - thử lại sau.</p>}
-
-      {!loading && !error && report && (
-        <>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {loading && <p className={BODY} data-testid="trouble-loading">Đang tải...</p>}
+        {!loading && !error && report && (
           <p className={`${BODY} mb-3`} data-testid="trouble-coverage">
             {report.learnersWithEvents}/{report.roster} HS có dữ liệu - {report.events} câu trả lời -
             chỉ tính câu hỏi ngân hàng.
           </p>
+        )}
+      </div>
+      {error && <p role="alert" className={`${BODY} text-rose-600`} data-testid="trouble-error">Không tải được báo cáo - thử lại sau.</p>}
 
+      {!loading && !error && report && (
+        <>
           {report.skills.length === 0 && report.questions.length === 0 && (
             <p className={BODY} data-testid="trouble-empty">
               Chưa đủ dữ liệu - kỹ năng cần ít nhất 5 câu trả lời, câu hỏi cần 2 HS cùng sai.
