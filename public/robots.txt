@@ -35,8 +35,10 @@ Disallow: /
 User-agent: Google-Extended
 Disallow: /
 
-# Bot thuong van duoc index landing
+# Bot thuong van duoc index landing - tru app shell /app (SPA sau login, da
+# noindex meta - chan crawl tiet kiem budget). Public: /, /mua, /thi-cup, /guides*.
 User-agent: *
 Allow: /
+Disallow: /app
 
 Sitemap: https://ea.vieschool.com/guides/sitemap.xml
