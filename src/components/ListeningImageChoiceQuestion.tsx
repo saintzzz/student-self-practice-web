@@ -81,7 +81,7 @@ export default function ListeningImageChoiceQuestion({
             data-testid={`option-${index}`}
             disabled={hasAnswered}
             onClick={() => onSelectOption(index)}
-            className={`${getOptionButtonClassName(index, selectedIndex, question.correctIndex, density.tileMinH)} flex-col gap-2`}
+            className={`${getOptionButtonClassName(index, selectedIndex, question.correctIndex, density.tileMinH)} flex-col gap-2 [container-type:inline-size]`}
             {...getOptionStateAttrs(index, selectedIndex, question.correctIndex)}
             // CR-02: announce the picture content (the emoji char) so screen
             // readers get the same information sighted users see - the
@@ -94,8 +94,13 @@ export default function ListeningImageChoiceQuestion({
             {/* CR-81 S3: framed exhibit - emoji sits on a pinned card,
                 alternating tilt reads hand-placed (inner span only). The
                 image is the answer so it carries the tile - same scale
-                as ImageChoiceQuestion's featured prompt. */}
-            <span aria-hidden="true" className={`text-8xl sm:text-9xl ${material.exhibitPaper} ${EXHIBIT_TILT[index % 2]}`}>
+                as ImageChoiceQuestion's featured prompt.
+                r269: cqw sizes the art to the tile (fixed text-8xl spilled
+                a ~76px interior at 320px); text-7xl is the no-cq fallback. */}
+            <span
+              aria-hidden="true"
+              className={`text-7xl supports-[container-type:inline-size]:text-[66cqw] ${material.exhibitPaper} max-sm:px-2 max-sm:py-1.5 ${EXHIBIT_TILT[index % 2]}`}
+            >
               <EmojiVisual
                 // Keyed on the group state so flipping to the fallback
                 // remounts every option into svg mode - EmojiVisual derives
