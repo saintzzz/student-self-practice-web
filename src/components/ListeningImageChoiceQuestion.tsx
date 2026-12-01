@@ -68,27 +68,34 @@ export default function ListeningImageChoiceQuestion({
       <ListenButtons hasPlayed={hasPlayed} play={play} playSlow={playSlow} />
       {playbackFailed && <AudioPlaybackWarning />}
 
-      <div ref={gridRef} className="relative grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {question.options.map((emoji, index) => (
+      {/* Picture answers are the chosen content - 2x2 at every size so
+          tiles stay square-ish image cards instead of wide text strips
+          with a small picture lost in the middle (iPad/phone balance). */}
+      <div ref={gridRef} className="relative grid grid-cols-2 gap-4">
+        {question.options.map((emoji, index) => {
+          const prefix = getOptionLabelPrefix(index, selectedIndex, question.correctIndex);
+          return (
           <PressableOptionButton
             key={`option-${index}-${emoji}`}
             type="button"
             data-testid={`option-${index}`}
             disabled={hasAnswered}
             onClick={() => onSelectOption(index)}
-            className={getOptionButtonClassName(index, selectedIndex, question.correctIndex, density.tileMinH)}
+            className={`${getOptionButtonClassName(index, selectedIndex, question.correctIndex, density.tileMinH)} flex-col gap-2`}
             {...getOptionStateAttrs(index, selectedIndex, question.correctIndex)}
             // CR-02: announce the picture content (the emoji char) so screen
             // readers get the same information sighted users see - the
             // matching task stays identical, the word itself is never leaked.
             // kids-UX: after judging, the label also says which tile was
             // picked vs the answer.
-            aria-label={getOptionLabelPrefix(index, selectedIndex, question.correctIndex) + emoji}
+            aria-label={prefix + emoji}
           >
-            <span className="text-base font-semibold">{getOptionLabelPrefix(index, selectedIndex, question.correctIndex)}</span>
+            {prefix ? <span className="text-base font-semibold">{prefix}</span> : null}
             {/* CR-81 S3: framed exhibit - emoji sits on a pinned card,
-                alternating tilt reads hand-placed (inner span only). */}
-            <span aria-hidden="true" className={`text-6xl sm:text-8xl ${material.exhibitPaper} ${EXHIBIT_TILT[index % 2]}`}>
+                alternating tilt reads hand-placed (inner span only). The
+                image is the answer so it carries the tile - same scale
+                as ImageChoiceQuestion's featured prompt. */}
+            <span aria-hidden="true" className={`text-8xl sm:text-9xl ${material.exhibitPaper} ${EXHIBIT_TILT[index % 2]}`}>
               <EmojiVisual
                 // Keyed on the group state so flipping to the fallback
                 // remounts every option into svg mode - EmojiVisual derives
@@ -104,7 +111,8 @@ export default function ListeningImageChoiceQuestion({
               />
             </span>
           </PressableOptionButton>
-        ))}
+          );
+        })}
         {demo.showDemo && !hasAnswered ? (
           <DemoHint containerRef={gridRef} onDone={demo.dismiss} />
         ) : null}
