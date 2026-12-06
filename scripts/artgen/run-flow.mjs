@@ -262,4 +262,6 @@ async function main() {
   console.log(`[flow] done. ${ASSETS.length - left.length}/${ASSETS.length} on disk, ${left.length} left: ${left.map((a) => a.id).join(', ')}`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+/* The CDP connection's websocket keeps the event loop alive after main()
+   returns, which used to stall queued runs behind this process. */
+main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });
