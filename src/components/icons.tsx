@@ -76,15 +76,6 @@ export function IconFamily(props: IconProps) {
   );
 }
 
-export function IconCompass(props: IconProps) {
-  return (
-    <svg {...iconProps(props)}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
-    </svg>
-  );
-}
-
 export function IconTarget(props: IconProps) {
   return (
     <svg {...iconProps(props)}>
@@ -120,16 +111,6 @@ export function IconImage(props: IconProps) {
       <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
       <circle cx="9" cy="10" r="1.8" />
       <path d="M5 17.5l4.5-4.5 3 3 3.5-3.5 4 4" />
-    </svg>
-  );
-}
-
-export function IconSparkles(props: IconProps) {
-  return (
-    <svg {...iconProps(props)} fill="currentColor" stroke="none">
-      <path d="M11 3.5l1.4 3.9 3.9 1.4-3.9 1.4L11 14.2l-1.4-3.9-3.9-1.4 3.9-1.4z" />
-      <path d="M18 13l.9 2.4 2.4.9-2.4.9L18 19.6l-.9-2.4-2.4-.9 2.4-.9z" />
-      <path d="M5.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
     </svg>
   );
 }
@@ -272,14 +253,6 @@ export function IconChevronDown(props: IconProps) {
   );
 }
 
-export function IconHeart(props: IconProps) {
-  return (
-    <svg {...iconProps(props)} fill="currentColor" stroke="none">
-      <path d="M12 20.5C6.5 16.7 3 13.4 3 9.6 3 6.9 5 5 7.5 5c1.8 0 3.4 1 4.5 2.6C13.1 6 14.7 5 16.5 5 19 5 21 6.9 21 9.6c0 3.8-3.5 7.1-9 10.9z" />
-    </svg>
-  );
-}
-
 export function IconSpeaker(props: IconProps) {
   return (
     <svg {...iconProps(props)}>
@@ -411,15 +384,6 @@ export function IconClock(props: IconProps) {
   );
 }
 
-export function IconChart(props: IconProps) {
-  return (
-    <svg {...iconProps(props)}>
-      <path d="M4 20h16" />
-      <path d="M6.5 20v-7M12 20V9M17.5 20V5" />
-    </svg>
-  );
-}
-
 export function IconTrendingUp(props: IconProps) {
   return (
     <svg {...iconProps(props)}>
@@ -474,14 +438,6 @@ export function IconEyeOff(props: IconProps) {
       <path d="M4 4l16 16" />
       <path d="M9.9 6.2A9.4 9.4 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-3 3.7M14.6 17.9a9.6 9.6 0 01-2.6.6c-6 0-9.5-6.5-9.5-6.5a17.5 17.5 0 013.5-4.1" />
       <path d="M9.9 9.9a3 3 0 004.2 4.2" />
-    </svg>
-  );
-}
-
-export function IconStop(props: IconProps) {
-  return (
-    <svg {...iconProps(props)} fill="currentColor" stroke="none">
-      <rect x="6.5" y="6.5" width="11" height="11" rx="2.2" />
     </svg>
   );
 }

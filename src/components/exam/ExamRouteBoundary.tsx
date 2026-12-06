@@ -42,10 +42,6 @@ const lazyScreen = createRetryableLazy<ExamRouteProps>(
   () => import('../ExamScreen') as Promise<{ default: ComponentType<ExamRouteProps> }>,
 );
 
-export function examChunkInvocations(): number {
-  return lazyScreen.invocations();
-}
-
 interface BoundaryProps extends ExamRouteProps {
   /** Sizing floor for the error panel buttons (viewer density). */
   density: ViewerDensity;

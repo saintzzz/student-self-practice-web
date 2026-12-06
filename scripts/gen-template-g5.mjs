@@ -180,7 +180,6 @@ const SYMPTOMS = [
   ['a headache', 'a headache'], ['a toothache', 'a toothache'], ['a fever', 'a fever'],
   ['a sore throat', 'a sore throat'], ['a cold', 'a cold'], ['a stomachache', 'a stomachache'],
 ];
-const CURES = ['see a dentist', 'rest and drink water', 'take some medicine', 'stay in bed', 'eat healthy food', 'do exercise'];
 for (const s of SUBJ.slice(0, 8)) for (const [sym] of SYMPTOMS) {
   const has = s === 'He' || s === 'She' || s === 'Nam' || s === 'Lan' ? 'has' : 'have';
   mcq(`${s} ${has} ${sym}. What should ${['I'].includes(s) ? 'I' : ['He', 'She', 'Nam', 'Lan'].includes(s) ? (s === 'She' ? 'she' : 'he') : 'they'} do?`,

@@ -15,7 +15,6 @@ import { isLiteralImageWord } from '../content/imageSemantics';
 import { recordWrongExamQuestion } from '../engagement/store';
 
 export const EXAM_QUESTION_COUNT = 200;
-export const PRACTICE_QUESTION_COUNT = 20;
 export const EXAM_TIME_LIMIT_SEC = 30 * 60;
 export const EXAM_POINTS_PER_QUESTION = 10;
 
@@ -374,13 +373,6 @@ export function answerCurrent(state: ExamState, answer: ExamAnswer): ExamState {
   if (state.finishedAtMs !== null) return state;
   const answers = [...state.answers];
   answers[state.currentIndex] = answer;
-  return { ...state, answers };
-}
-
-export function clearCurrent(state: ExamState): ExamState {
-  if (state.finishedAtMs !== null) return state;
-  const answers = [...state.answers];
-  answers[state.currentIndex] = null;
   return { ...state, answers };
 }
 

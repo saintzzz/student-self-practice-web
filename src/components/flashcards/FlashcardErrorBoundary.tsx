@@ -25,10 +25,6 @@ const lazyScreen = createRetryableLazy<FlashcardScreenProps>(
   () => import('./FlashcardScreen') as Promise<{ default: ComponentType<FlashcardScreenProps> }>,
 );
 
-export function flashcardChunkInvocations(): number {
-  return lazyScreen.invocations();
-}
-
 interface BoundaryProps {
   grade: Grade;
   onExit: () => void;

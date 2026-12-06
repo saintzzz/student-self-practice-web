@@ -226,20 +226,6 @@ export function wrongHabitats(animal) {
   return [...all].filter((h) => !valid.has(h)).sort();
 }
 
-// Vietnamese label for a habitat phrase, for regenerated explanations.
-export const HABITAT_VN = {
-  'nests in the ground': 'tổ dưới đất', 'soil': 'đất',
-  'fields and burrows': 'đồng ruộng và hang', 'grasslands and forests': 'thảo nguyên và rừng',
-  'caves and trees': 'hang động và cây cối', 'trees': 'cây',
-  'trees at night': 'cây vào ban đêm', 'trees near houses': 'cây gần nhà',
-  'forests': 'rừng', 'hives': 'tổ ong', 'deserts': 'sa mạc',
-  'farms': 'nông trại', 'farms and hills': 'nông trại và đồi',
-  'the seashore': 'bờ biển', 'the ocean': 'đại dương', 'ponds': 'ao',
-  'near water': 'gần nước', 'water': 'nước', 'fish tanks and ponds': 'bể cá và ao',
-  'cold polar regions': 'vùng cực lạnh', 'the sky/nests on cliffs': 'bầu trời/tổ trên vách đá',
-  'rocks and walls': 'đá và tường', 'damp places': 'nơi ẩm ướt',
-};
-
 // English words that take "an" (vowel sound). Attested in the bank's
 // science/vocab templates.
 export const AN_WORDS = [

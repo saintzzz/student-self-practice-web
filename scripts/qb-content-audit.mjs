@@ -57,7 +57,6 @@ const SERVED_TYPES = new Set([
   'image-to-word-mcq', 'visual-mcq', 'visual-count-mcq',
 ]);
 
-const LISTEN_PROMPT = /^\s*(listen|nghe)\b|\blisten and\b|\blisten to\b/i;
 const READ_PROMPT = /read the (passage|text|email|letter|note|dialogue|story|paragraph|following)/i;
 const VISUAL_TYPES = new Set(['word-to-image-mcq', 'image-to-word-mcq', 'visual-mcq', 'visual-count-mcq']);
 const QUOTED = /[“"']([^“”"']{1,60})[”"']/;

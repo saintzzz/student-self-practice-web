@@ -19,7 +19,6 @@ import { useCallback, useRef, useState } from 'react';
 export const SWIPE_LOCK_PX = 10;
 export const SWIPE_COMMIT_FRACTION = 0.3;
 export const SWIPE_COMMIT_VELOCITY = 0.6;
-export const SWIPE_FLIP_TAP_PX = 8;
 
 export type SwipeDirection = 'left' | 'right';
 

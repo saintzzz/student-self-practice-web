@@ -58,13 +58,6 @@ async function fetchRetry(url) {
   throw new Error(`HTTP ${last} from ${url}`);
 }
 
-async function fetchJson(url) {
-  const r = await fetchRetry(url);
-  const body = await r.json();
-  if (!Array.isArray(body)) throw new Error(`non-array response from ${url}`);
-  return body;
-}
-
 async function countRows(filter) {
   const r = await fetchRetry(`${SUPA}/rest/v1/qb_questions?select=id&${filter}&limit=0`);
   const cr = r.headers.get('content-range') ?? '';

@@ -31,14 +31,6 @@ export function mascotAssetUrl(mood: MascotPoseName): string {
   return `${import.meta.env.BASE_URL}images/mascot/${MOOD_FILE[mood]}.webp`;
 }
 
-/**
- * CR-82 (D-21, PRD AC-2.5): GradeSelect, AuthScreen and StartBatchScreen
- * render the static `greeting` pose - no Lottie player/WASM/JSON request
- * fires before the first question. Flip to `true` only after a recorded
- * human amendment of AC-2.5 (handoff H-8).
- */
-export const PRE_ROUND_MASCOT_ANIMATED = false;
-
 /** Poses preloaded on play screens (spec s9.5); the rest load on first use. */
 export const MASCOT_PRELOAD_MOODS: readonly MascotPoseName[] = ['idle', 'happy', 'encouraging'];
 

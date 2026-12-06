@@ -563,11 +563,6 @@ function pickVoiceForLang(langPrefix: string): SpeechSynthesisVoice | null {
   return exact ?? list[0] ?? null;
 }
 
-/** True when the device has any vi-* TTS voice installed. */
-export function hasVietnameseVoice(): boolean {
-  return pickVoiceForLang('vi') !== null;
-}
-
 export type InstructionStatus =
   | 'playing'     // TTS started
   | 'ended'       // finished (or user-cancelled) - stop pulsing

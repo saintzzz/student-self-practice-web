@@ -237,11 +237,9 @@ export const OPTION_REVEAL_CORRECT =
  *  Separated from the navy play chrome so a parent instantly reads
  *  "this part is for me". */
 export const PAPER_PANEL = 'rounded-2xl bg-white p-5 text-slate-800 ring-1 ring-sky-200';
-export const PAPER_ACCENT = 'text-sky-700';
 export const PAPER_TREND_UP = 'text-emerald-600';
 export const PAPER_PROGRESS_TRACK = 'h-2 overflow-hidden rounded-full bg-sky-200';
 export const PAPER_PROGRESS_FILL = 'h-full rounded-full bg-sky-500';
-export const PAPER_CHART = 'stroke-slate-600';
 
 /** Parent gate keypad key - 64px squares, light paper surface. */
 export const GATE_KEY =
@@ -357,14 +355,6 @@ export const toy = {
   correctGlow:
     'shadow-[inset_0_2px_0_rgba(255,255,255,0.18),0_0_0_3px_rgba(52,211,153,0.55),0_0_18px_rgba(52,211,153,0.45)]',
 } as const;
-
-/** @deprecated superseded by hubTileClass + HUB_CHIP (CR-85 redesign). */
-export const HUB_ICON_TINTS = [
-  'bg-sky-200/80 text-sky-700',
-  'bg-rose-200/80 text-rose-700',
-  'bg-amber-200/80 text-amber-800',
-  'bg-emerald-200/80 text-emerald-700',
-] as const;
 
 /** Scroll-safe vertical centering for question-kind roots (CR-79 s4):
  *  centers content when the card has spare height, scrolls when floors

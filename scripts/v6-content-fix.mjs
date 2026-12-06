@@ -107,7 +107,6 @@ const isTransOnly = (s) =>
   typeof s === 'string'
   && /"/.test(s)
   && /^[^.!?]*(tiếng Anh là|nghĩa là)[^.!?]*\.?\s*$/i.test(s.trim());
-const isStillLazy = isTransOnly;
 
 // CR-51 F6: explanations that are bare English restatements ("4 + 6 = 10.",
 // "Peter goes to the library.") - no Vietnamese at all, or under 20 chars.

@@ -38,9 +38,3 @@ export function trackFunnel(step: FunnelStep, surface: string): void {
     }
   }
 }
-
-/** Subscribe for tests or a future transport. Returns unsubscribe. */
-export function onFunnelEvent(fn: (e: FunnelEvent) => void): () => void {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}

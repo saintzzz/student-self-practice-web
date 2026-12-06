@@ -59,9 +59,6 @@ const counts = findings.reduce(
   { HIGH: 0, MEDIUM: 0, LOW: 0 },
 );
 
-// Prompt-template contamination check: if the text still contains the
-// instruction line itself, the verdict must come AFTER it.
-const PROMPT_RE = /VERDICT:\s*CLEAN|Ket thuc bang dung 1 dong|prompt/i;
 const promptIdx = text.search(/Ket thuc bang|VERDICT:\s*CLEAN hoac/);
 const verdictAfterPrompt =
   promptIdx < 0 ? true : text.lastIndexOf("VERDICT:") > promptIdx + 40;

@@ -4,7 +4,6 @@ import type {
   DescribeAndChooseImageQuestion,
   ExtraLetterQuestion,
   ImageChoiceQuestion,
-  LetterTracingQuestion,
   ListeningFillBlankQuestion,
   ListeningImageChoiceQuestion,
   ListeningSentenceFillBlankQuestion,
@@ -199,17 +198,6 @@ export const PHONICS_RHYME_CHOICE_QUESTION: PhonicsRhymeChoiceQuestion = {
   optionWordIds: ['fixture-hat', 'fixture-dog', 'fixture-fish', 'fixture-bird'],
   correctIndex: 0,
   explanation: '"hat" có vần giống "cat".',
-};
-
-/** CR-82 (spec s5 file map): one fixture per new v5 question shape. */
-export const LETTER_TRACING_QUESTION: LetterTracingQuestion = {
-  id: 'q15',
-  topicId: 't1',
-  kind: 'letter-tracing',
-  letter: 'a',
-  exampleWordId: 'apple',
-  grade: 1,
-  explanation: 'Chữ "a" như trong từ "apple".',
 };
 
 export const noopHandlers = {

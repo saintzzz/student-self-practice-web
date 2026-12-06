@@ -28,10 +28,6 @@ export function prefetchTracingChunk(): void {
   });
 }
 
-export function tracingChunkInvocations(): number {
-  return lazyChunk.invocations();
-}
-
 interface BoundaryProps {
   question: LetterTracingQuestionType;
   hasAnswered: boolean;
