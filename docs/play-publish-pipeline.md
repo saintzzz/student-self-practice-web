@@ -55,6 +55,26 @@ Override paths via env: `PLAY_AAB`, `PLAY_ASSETS`.
 Bump `RELEASE_NAME` / `RELEASE_NOTES_VI` in the script per release
 (or wire to android versionName later).
 
+## Production access gate (personal dev account, verified 6/12/2026)
+
+Personal accounts (post-Nov-2023 policy) can't publish to production
+until a **closed test runs >= 14 days with >= 12 opted-in testers**.
+Console dashboard (app -> Production) shows the checklist:
+
+- Publish a closed-test release - DONE (alpha 1.0.0 / v3, Nov 13)
+- >= 12 testers opted in - BLOCKED: 13 invited, **11 opted in**
+- 14-day continuous run - counter starts once 12th tester joins
+- Then "apply for production access" (answer questions about the test)
+
+Opt-in links (alpha track):
+- Web: `https://play.google.com/apps/testing/com.vieschool.englisharena`
+- Android: `https://play.google.com/store/apps/details?id=com.vieschool.englisharena`
+
+The first production release also can't be staged via the API
+(`FAILED_PRECONDITION` on `tracks/production PUT`) - the owner creates
+release 1 in the Console UI once; `play-publish.mjs` works for every
+release after that.
+
 ## Console automation (when API can't do it)
 
 Some console actions have no API (submitting releases for review, tester
