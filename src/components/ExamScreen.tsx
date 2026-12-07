@@ -1277,6 +1277,14 @@ export default function ExamScreen({ programId, gradeId, gradeLabel, studentName
                 </span>
               ) : null;
             })()}
+            {/* CR-155: honest spaced-retry label - the kid missed this
+                group before; naming the re-ask beats silently re-serving
+                it (spacing works better when the learner knows why). */}
+            {isBankQuestion(question) && question.bankResurface === true && (
+              <span data-testid="exam-resurface" className="block text-[11px] font-bold uppercase tracking-wide text-amber-700">
+                Ôn lại câu đã sai
+              </span>
+            )}
           </span>
           {!isPractice && (
             <button

@@ -50,6 +50,13 @@ export interface BankScored {
    * Never carries the correct answer - it explains the chosen distractor.
    */
   distractorFeedback?: string;
+  /**
+   * CR-155 - the adaptive fetch flagged this row as a spaced retry: its
+   * variant-group was missed 1-30 days ago and never corrected since.
+   * The session interleaves it and the sheet labels it "Ôn lại" so the
+   * re-ask is honest, not ghostly.
+   */
+  bankResurface?: boolean;
 }
 
 /** Sắp xếp lại câu: tap scrambled tiles in order to rebuild `sentence`. */

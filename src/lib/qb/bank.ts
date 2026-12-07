@@ -8,7 +8,7 @@
 import { getSupabase, isSupabaseConfigured } from '../supabase/client';
 import { getSession } from '../auth/practiceAuth';
 import { guestTicket } from './turnstile';
-import type { ExamProgramId, ExamQuestion } from '../../types/exam';
+import type { BankScored, ExamProgramId, ExamQuestion } from '../../types/exam';
 import { examConfigForGrade, type ExamState } from '../exam/examSession';
 import { CUP_AWARD_TIERS, cupRoundById } from '../exam/cupBlueprint';
 import { seededShuffleIndices } from '../prng';
@@ -41,6 +41,9 @@ export interface QbRow {
   variant_group_id: string | null;
   asset_paths: string[];
   audio_transcripts: string[];
+  /** CR-155: adaptive practice only - this row is a spaced retry of a
+   *  variant-group the learner missed 1-30d ago and never corrected. */
+  resurface?: boolean;
 }
 
 export type BankMode = 'practice' | 'mock';
@@ -304,6 +307,10 @@ export function toExamQuestion(row: QbRow): ExamQuestion | null {
   // the grammar-aware tile check) map exactly as before.
   const hasKey = row.answer !== undefined && row.answer !== null;
   const pending = hasKey ? {} : { bankId: row.id };
+  // CR-155: the adaptive fetch flags spaced-retry rows - carry it
+  // through so the session interleaves + labels them honestly.
+  const rowFlags = row.resurface === true ? { bankResurface: true as const } : {};
+  const pendingFlags = { ...pending, ...rowFlags };
 
   switch (row.question_type) {
     case 'mcq':
@@ -344,7 +351,7 @@ export function toExamQuestion(row: QbRow): ExamQuestion | null {
         transcript,
         passage: row.passage ?? undefined,
         bankSkill: row.skill ?? undefined,
-        ...pending,
+        ...pendingFlags,
       };
     }
     case 'true-false': {
@@ -371,7 +378,7 @@ export function toExamQuestion(row: QbRow): ExamQuestion | null {
         answer: bool ?? false,
         explanation,
         bankSkill: row.skill ?? undefined,
-        ...pending,
+        ...pendingFlags,
       };
     }
     case 'text-answer': {
@@ -390,7 +397,7 @@ export function toExamQuestion(row: QbRow): ExamQuestion | null {
         explanation,
         imageUrl,
         bankSkill: row.skill ?? undefined,
-        ...pending,
+        ...pendingFlags,
       };
     }
     case 'reorder': {
@@ -452,10 +459,35 @@ function markSeen(key: string, ids: string[]): void {
 /**
  * CR-63 - uu tien cau chua gap gan day; chi lap lai khi pool can.
  * Thu tu trong tung nhom giu nguyen thu tu random cua RPC.
+ *
+ * CR-155 - rows flagged bankResurface are spaced retries: they ARE in
+ * `seen` by definition, so the unseen-first rule alone would push them
+ * to the tail and slice them off. They bypass the filter and slot in
+ * every 4th position (interleaved retrieval, not a clump at the top).
  */
 export function pickUnseenFirst(mapped: ExamQuestion[], target: number, seen: string[]): ExamQuestion[] {
-  const fresh = mapped.filter((q) => !seen.includes(q.id));
-  return [...fresh, ...mapped.filter((q) => !fresh.includes(q))].slice(0, target);
+  const isResurfaced = (q: ExamQuestion) => 'bankResurface' in q && q.bankResurface === true;
+  const resurfaced = mapped.filter(isResurfaced);
+  const rest = mapped.filter((q) => !isResurfaced(q));
+  const fresh = rest.filter((q) => !seen.includes(q.id));
+  const ordered = [...fresh, ...rest.filter((q) => !fresh.includes(q))];
+  if (resurfaced.length === 0) return ordered.slice(0, target);
+  const out: ExamQuestion[] = [];
+  let r = 0;
+  let o = 0;
+  while (out.length < target && (o < ordered.length || r < resurfaced.length)) {
+    if (r < resurfaced.length && out.length > 0 && (out.length + 1) % 4 === 0) {
+      out.push(resurfaced[r]!);
+      r += 1;
+    } else if (o < ordered.length) {
+      out.push(ordered[o]!);
+      o += 1;
+    } else {
+      out.push(resurfaced[r]!);
+      r += 1;
+    }
+  }
+  return out;
 }
 
 /**
@@ -692,7 +724,7 @@ export function examAnswerToWire(question: ExamQuestion, answer: import('../exam
 /** Narrow to the bank-scored kinds (the only ones carrying `bankId`). */
 export function isBankQuestion(
   question: ExamQuestion,
-): question is ExamQuestion & { bankId: string; bankVerdict?: boolean; bankTaught?: boolean } {
+): question is ExamQuestion & BankScored & { bankId: string } {
   return 'bankId' in question && typeof question.bankId === 'string';
 }
 

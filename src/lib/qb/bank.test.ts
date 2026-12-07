@@ -292,6 +292,23 @@ describe('toExamQuestion', () => {
     expect(toExamQuestion(row({ question_type: 'constructed-response' }))).toBeNull();
     expect(toExamQuestion(row({ question_type: 'speaking-prompt' }))).toBeNull();
   });
+
+  it('CR-155: carries resurface through as bankResurface on pending rows', () => {
+    const q = toExamQuestion(row({
+      resurface: true,
+      answer: undefined,
+      choices: ['a', 'b', 'c', 'd'],
+    }));
+    if (q?.kind !== 'grammar-mcq') throw new Error('expected grammar-mcq');
+    expect(q.bankId).toBe('q1');
+    expect(q.bankResurface).toBe(true);
+  });
+
+  it('CR-155: rows without the flag map clean', () => {
+    const q = toExamQuestion(row({ choices: ['a', 'b', 'c', 'd'], answer: { index: 0 } }));
+    if (q?.kind !== 'grammar-mcq') throw new Error('expected grammar-mcq');
+    expect(q.bankResurface).toBeUndefined();
+  });
 });
 
 describe('pickUnseenFirst (CR-63)', () => {
@@ -314,6 +331,36 @@ describe('pickUnseenFirst (CR-63)', () => {
     const picked = pickUnseenFirst(pool, 5, ['a', 'b']);
     expect(picked).toHaveLength(2);
     expect(new Set(picked.map((q) => q.id)).size).toBe(2);
+  });
+});
+
+describe('pickUnseenFirst - CR-155 resurfaced rows', () => {
+  const mkR = (id: string) => ({ id, bankResurface: true }) as never;
+  const mk = (id: string) => ({ id }) as never;
+  type Q = import('../../types/exam').ExamQuestion;
+
+  it('resurfaced rows bypass the seen filter and land every 4th slot', () => {
+    const fresh = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(mk) as unknown as Q[];
+    const res = ['r1', 'r2'].map(mkR) as unknown as Q[];
+    // Both resurfaced ids sit in `seen` - the old rule would tail-cut them.
+    const picked = pickUnseenFirst([...fresh, ...res], 9, ['r1', 'r2']);
+    expect(picked.map((q) => q.id)).toEqual([
+      'a', 'b', 'c', 'r1', 'd', 'e', 'f', 'r2', 'g',
+    ]);
+  });
+
+  it('still works when resurfaced items are the only rows', () => {
+    const res = ['r1', 'r2', 'r3'].map(mkR) as unknown as Q[];
+    const picked = pickUnseenFirst(res, 5, ['r1', 'r2', 'r3']);
+    expect(picked.map((q) => q.id)).toEqual(['r1', 'r2', 'r3']);
+  });
+
+  it('resurfaced rows survive a full-fresh draw (not starved at the tail)', () => {
+    const fresh = Array.from({ length: 20 }, (_, i) => mk(`f${i}`)) as unknown as Q[];
+    const res = ['r1'].map(mkR) as unknown as Q[];
+    const picked = pickUnseenFirst([...fresh, ...res], 10, ['r1']);
+    expect(picked).toHaveLength(10);
+    expect(picked.some((q) => q.id === 'r1')).toBe(true);
   });
 });
 
