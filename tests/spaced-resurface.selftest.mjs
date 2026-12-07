@@ -1,7 +1,8 @@
-// Self-test for supabase/migrations/0088_spaced_resurface.sql
-// (CR-155 - docs/research/edu-apps/2026-W50.md G1). Verifies the spaced
-// missed-item resurfacing contract AND that the CR-107 ZPD model +
-// security invariants survive the impl rewrite.
+// Self-test for the CR-155 spaced-resurface contract
+// (docs/research/edu-apps/2026-W50.md G1). 0088 introduced the feature;
+// 0089 re-ships fetch_questions_adaptive__impl with the r273 fix
+// (quota after eligibility) - migrations are append-only once
+// committed, so the LIVE contract is asserted on the latest file.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,14 +10,17 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const IMPL_OF = (file) =>
+  readFileSync(join(ROOT, `supabase/migrations/${file}`), "utf8").match(
+    /create or replace function\s+practice\.fetch_questions_adaptive__impl[\s\S]*?\$\$;/i,
+  )?.[0] ?? "";
 const SRC = readFileSync(
-  join(ROOT, "supabase/migrations/0088_spaced_resurface.sql"),
+  join(ROOT, "supabase/migrations/0089_spaced_resurface_quota_gate.sql"),
   "utf8",
 );
-const IMPL = SRC.match(
-  /create or replace function\s+practice\.fetch_questions_adaptive__impl[\s\S]*?\$\$;/i,
-)?.[0] ?? "";
-assert.ok(IMPL, "adaptive __impl not found in 0088");
+const IMPL = IMPL_OF("0089_spaced_resurface_quota_gate.sql");
+assert.ok(IMPL, "adaptive __impl not found in 0089");
+assert.ok(IMPL_OF("0088_spaced_resurface.sql"), "0088 must create the function it introduced");
 
 test("AC-155.1: open-miss definition - latest outcome wrong, 1-30d old", () => {
   assert.match(IMPL, /miss_latest as \(/, "miss_latest CTE missing");
