@@ -10,17 +10,20 @@ CR candidates ranked by expected impact x feasibility. Source reports:
 | 3 | **math-vi live arena** (CR-143) - extend arenaLive realtime races to math bank, accuracy-first scoring, same-seed | VioEdu đấu trường 5M+ students; meta-analysis: competition+collab strongest behavioral combo | filed W47 - next in queue |
 | 4 | **Missed-assignment line in parent digest** (CR-154) - extend weekly_report_html with open/overdue assignments per child | Bergman-Chan RCT: missed-assignment alerts drove -27% course failures | filed W49 |
 | 5 | **Predict-first science round** (CR-145) - child commits to a prediction before the correct claim appears, then reconciles | POE meta-analysis g=0.979 overall / g=1.015 elementary | filed W48 |
-| 6 | **Strategy-aware adaptivity** - response-time + error-pattern signals into fetch_questions_adaptive | DreamBox strategy-tracking (37 as tens vs singles) | backlog - latency_ms now logged in qb_attempt_events; needs selection-signal design |
-| 7 | **Live class monitor** - real-time roster view of who is practicing now + stuck alerts | Inq-ITS RCT: alerted teachers helped 2x students; IXL Real-Time Center | backlog - our usage is async at-home; needs per-class presence channel; after CR-153 proves teacher channel engagement |
-| 8 | **Teacher utilities pack** - CSV export of progress/assignment reports + printable phiếu bài tập | Khan CSV export; Azota/OLM xuat Excel + in phieu = VN table stakes | backlog - utility not learning evidence; batch when a cycle has slack |
-| 9 | **Productive-struggle puzzle bank** - logic/pattern/multi-step puzzles for Nâng cao | Beast Academy puzzle-first engagement | backlog - content authoring cost |
-| 10 | **Science fact imagery** - picture pairing on concrete science terms | IOE primary format is word<->picture; imagery studies favor delayed recall BUT provided-picture evidence is mixed (image CREATION beats provided pictures) | backlog - asset cost; consider "draw it" prompt instead |
-| 11 | **Collectible depth pass** - sticker rarity tiers + album completeness display | Blooket Blooks = replay driver | backlog - marginal evidence; needs more album content first |
-| 12 | **Teacher-awarded recognition** - class points for effort/teamwork | ClassDojo: on-task up, learning outcomes unproven; grades 1-2 null; never rank | backlog - design constraint: effort/team only; blocked on teacher dashboard growth |
-| 13 | **Team/coop arena mode** - pairs/small-team races | Meta-analysis: competition+collab combo | backlog - after CR-143 proves arena engagement |
-| 14 | **Narrative/comic wrapper** - characters + unit arcs | Beast Academy, Prodigy | deferred - highest content cost |
-| 15 | **Phenomenon-anchored video units** - Mystery Science analog | BrainPOP transfer ES=1.00 but tied to a produced-video library; Mystery Science itself has no included efficacy study | deferred - highest content cost |
-| 16 | **AI teacher assistant** - Khanmigo-analog question drafting + report summaries | No K-5 outcome evidence; flexible-provider AI rule exists | deferred - scope large, evidence nil |
+| 6 | **Spaced missed-item resurfacing** (CR-155) - ~20-25% of each authenticated practice draw re-serves variant-groups the learner missed >=1d ago and never corrected; "Ôn lại" chip | Rohrer mixed-vs-blocked 77v38; Barzagar Nazari grade-3 spacing effect | IMPLEMENT W50 |
+| 7 | **Latency/fluency modifier** (CR-156) - slow-but-correct caps ZPD promotion; fast+correct promotes; incl. CPA representation-fading note | fluency/automaticity moderator; EEF fade-to-abstract guidance | filed W50 |
+| 8 | **Worked-example path for stuck skills** (CR-157) - skill at <0.5 over >=10 events gets a faded worked example before more items; no self-explanation prompts | worked-examples meta g=0.48; fading > example-problem pairs; self-explanation NEGATIVE moderator | filed W50 |
+| 9 | **Chosen-option logging (teacher analytics)** - record which distractor was picked; extends CR-152 trouble report into "what they believe instead" | CR-144 misconception framing; adaptive-selection value dropped W50 (DreamBox +0.10 package-only) | backlog - schema change; after teacher channel CRs prove engagement |
+| 10 | **Live class monitor** - real-time roster view of who is practicing now + stuck alerts | Inq-ITS RCT: alerted teachers helped 2x students; IXL Real-Time Center | backlog - our usage is async at-home; needs per-class presence channel; after CR-153 proves teacher channel engagement |
+| 11 | **Teacher utilities pack** - CSV export of progress/assignment reports + printable phiếu bài tập | Khan CSV export; Azota/OLM xuat Excel + in phieu = VN table stakes | backlog - utility not learning evidence; batch when a cycle has slack |
+| 12 | **Productive-struggle puzzle bank** - logic/pattern/multi-step puzzles for Nâng cao | Beast Academy puzzle-first engagement | backlog - content authoring cost |
+| 13 | **Science fact imagery** - picture pairing on concrete science terms | IOE primary format is word<->picture; imagery studies favor delayed recall BUT provided-picture evidence is mixed (image CREATION beats provided pictures) | backlog - asset cost; consider "draw it" prompt instead |
+| 14 | **Collectible depth pass** - sticker rarity tiers + album completeness display | Blooket Blooks = replay driver | backlog - marginal evidence; needs more album content first |
+| 15 | **Teacher-awarded recognition** - class points for effort/teamwork | ClassDojo: on-task up, learning outcomes unproven; grades 1-2 null; never rank | backlog - design constraint: effort/team only; blocked on teacher dashboard growth |
+| 16 | **Team/coop arena mode** - pairs/small-team races | Meta-analysis: competition+collab combo | backlog - after CR-143 proves arena engagement |
+| 17 | **Narrative/comic wrapper** - characters + unit arcs | Beast Academy, Prodigy | deferred - highest content cost |
+| 18 | **Phenomenon-anchored video units** - Mystery Science analog | BrainPOP transfer ES=1.00 but tied to a produced-video library; Mystery Science itself has no included efficacy study | deferred - highest content cost |
+| 19 | **AI teacher assistant** - Khanmigo-analog question drafting + report summaries | No K-5 outcome evidence; flexible-provider AI rule exists | deferred - scope large, evidence nil |
 
 ## Done / absorbed
 
@@ -42,3 +45,4 @@ CR candidates ranked by expected impact x feasibility. Source reports:
 - Virtual-lab / hands-on simulation layer (Slavin: materials alone ES=+0.02) - W48
 - Interactive-slide lesson layer (Pear Deck/Nearpod analog: thin evidence, huge build; ClassShow covers sync surface) - W49
 - Parent portal for teacher-visible data (Bergman-Chan: ~27% portal use; push beats pull - digest already exists) - W49
+- Opaque "strategy detection" as an adaptive-selection driver (DreamBox marketing claim; package ES +0.10, no isolated evidence; chosen-option value re-homed to teacher analytics #9) - W50
