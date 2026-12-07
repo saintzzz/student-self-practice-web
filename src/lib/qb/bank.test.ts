@@ -309,6 +309,19 @@ describe('toExamQuestion', () => {
     if (q?.kind !== 'grammar-mcq') throw new Error('expected grammar-mcq');
     expect(q.bankResurface).toBeUndefined();
   });
+
+  it('CR-155 r272: keyed reorder rows still carry the resurface flag', () => {
+    const q = toExamQuestion(row({
+      question_type: 'reorder',
+      resurface: true,
+      answer: { text: 'I can see a cat.' },
+      tokens: ['I', 'can', 'see', 'a', 'cat'],
+    }));
+    if (q?.kind !== 'word-order') throw new Error('expected word-order');
+    // Keyed rows never get bankId - the flag must ride without it.
+    expect(q.bankResurface).toBe(true);
+    expect('bankId' in q).toBe(false);
+  });
 });
 
 describe('pickUnseenFirst (CR-63)', () => {

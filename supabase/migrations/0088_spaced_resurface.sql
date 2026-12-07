@@ -66,15 +66,6 @@ begin
       order by coalesce(q2.variant_group_id, q2.id),
                e.answered_at desc
     ),
-    open_misses as (
-      select grp
-      from miss_latest
-      where is_correct = false
-        and answered_at <= now() - interval '1 day'
-        and answered_at >= now() - interval '30 days'
-      order by answered_at desc
-      limit least(ceil(n * 0.25)::int, 5)
-    ),
     eligible as (
       -- Every gate fetch_questions_adaptive__impl has always applied:
       -- grade/subject/canonical, skill + difficulty filters, type and
@@ -103,6 +94,20 @@ begin
              or not exists (select 1 from practice.taught_marks tm
                             where tm.account_id = auth.uid()
                               and tm.question_id = q.id))
+    ),
+    open_misses as (
+      -- r272: gate to groups that actually HAVE an eligible variant
+      -- BEFORE ordering/limiting - misses in another subject, grade,
+      -- drilled-out skill, or taught row must not burn retry slots.
+      select m.grp
+      from miss_latest m
+      where m.is_correct = false
+        and m.answered_at <= now() - interval '1 day'
+        and m.answered_at >= now() - interval '30 days'
+        and exists (select 1 from eligible e
+                    where coalesce(e.variant_group_id, e.id) = m.grp)
+      order by m.answered_at desc
+      limit least(ceil(n * 0.25)::int, 5)
     ),
     resurfaced as (
       -- One row per open-miss group, closest to that skill's ZPD target

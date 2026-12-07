@@ -32,8 +32,12 @@ test("AC-155.1: open-miss definition - latest outcome wrong, 1-30d old", () => {
 });
 
 test("AC-155.2: bounded share + pool exclusion + resurface flag", () => {
-  assert.match(IMPL, /limit least\(ceil\(n \* 0\.25\)::int, 5\)/,
-    "resurface slots must be bounded at ~25%/max-5");
+  // r272: the ~25%/max-5 quota must be taken AFTER eligibility - misses
+  // in another subject/grade/drilled-out skill/taught row must not
+  // starve eligible older misses of retry slots.
+  assert.match(IMPL,
+    /open_misses as \([\s\S]*?exists \(select 1 from eligible[\s\S]*?limit least\(ceil\(n \* 0\.25\)::int, 5\)/,
+    "open_misses must restrict to groups with an eligible variant before limiting");
   assert.match(IMPL, /true as resurface/, "resurfaced rows must carry resurface:true");
   assert.match(IMPL, /false as resurface/, "pool rows must carry resurface:false");
   assert.match(IMPL,

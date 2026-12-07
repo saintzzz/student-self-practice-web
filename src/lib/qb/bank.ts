@@ -422,7 +422,11 @@ export function toExamQuestion(row: QbRow): ExamQuestion | null {
       if (isWordOrderCorrect(sentence, tiles)) {
         tiles = [...tokens.slice(1), tokens[0]!];
       }
-      return { id: row.id, topicId, kind: 'word-order', sentence, tiles, explanation, bankSkill: row.skill ?? undefined };
+      // Reorder keeps its key (tiles need the sentence) so it never
+      // becomes a pending bankId row - but a server-flagged spaced
+      // retry must still carry bankResurface or pickUnseenFirst would
+      // tail-cut it (r272).
+      return { id: row.id, topicId, kind: 'word-order', sentence, tiles, explanation, bankSkill: row.skill ?? undefined, ...pendingFlags };
     }
     default:
       return null;
