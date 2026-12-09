@@ -1,5 +1,8 @@
 // Shared LLM channel for repo pipelines (gen / polish / verify / review).
-// Primary: codex CLI (ChatGPT subscription via `codex exec`, stdin prompt).
+// Primary: freehand CLI (Claude via local fcc-server pool, `freehand -p -`,
+// stdin prompt) when LLM_PROVIDER=auto - pool-backed, $0, different model
+// family than codex so reviews are genuinely cross-model.
+// Next: codex CLI (ChatGPT subscription via `codex exec`, stdin prompt).
 // Fallback: gemini.google.com web (Gemini Plus subscription) driven through a
 // persistent Playwright profile - requires one-time `node scripts/gemini-login.mjs`.
 //
@@ -50,6 +53,29 @@ function codexRun(prompt, { model = '', effort = '' } = {}, timeoutMs = 300_000)
       // quota/limit errors print late in stdout - keep the TAIL of both
       // streams so the classifier sees them, not just the session banner.
       reject(new Error(`codex-exit-${code}: ${(err + ' ' + out.slice(-400)).slice(-400)}`));
+    });
+    p.stdin.write(prompt);
+    p.stdin.end();
+  });
+}
+
+const FREEHAND_BIN = 'freehand';
+
+// FreeHand headless (`-p -` reads the task from stdin): final answer on
+// stdout, agent activity on stderr. Model/provider come from
+// ~/.freehand/config.json (fcc-server pool, claude-opus-5-5).
+function freehandRun(prompt, timeoutMs = 420_000) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(FREEHAND_BIN, ['-p', '-'], { cwd: process.cwd(), windowsHide: true });
+    let out = '', err = '';
+    const kill = setTimeout(() => { p.kill(); reject(new Error('freehand-timeout')); }, timeoutMs);
+    p.stdout.on('data', (d) => { out += d; });
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('error', (e) => { clearTimeout(kill); reject(e); });
+    p.on('close', (code) => {
+      clearTimeout(kill);
+      if (code === 0 && out.trim()) return resolve(out);
+      reject(new Error(`freehand-exit-${code}: ${(err + ' ' + out.slice(-400)).slice(-400)}`));
     });
     p.stdin.write(prompt);
     p.stdin.end();
@@ -221,18 +247,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // While a circuit is open calls route to the other provider; when BOTH are
 // open the call SLEEPS until the earliest cooldown ends instead of burning a
 // batch - failed items stay pending and the run survives quota windows.
+// provider: 'auto' = codex -> gemini (unchanged; strict-output pipelines).
+// 'freehand' = freehand/claude first, then codex -> gemini fallback - for
+// review/adversarial workloads where cross-model is the point. 'codex' and
+// 'gemini' pin a single provider as before.
 export function createLlmChannel({ workers = 3, headed = false, provider = 'auto', codexModel = '', codexEffort = '' } = {}) {
   const gemini = provider === 'codex' ? null : new GeminiWeb(workers, headed);
   const codexOpts = {
     model: process.env.LLM_CODEX_MODEL || codexModel,
     effort: process.env.LLM_CODEX_EFFORT || codexEffort,
   };
+  const DAY = 24 * 3600_000;
   const OPEN_AFTER = 3;
   const circ = {
-    codex: { fails: 0, openUntil: provider === 'gemini' ? Date.now() + 24 * 3600_000 : 0 },
-    gemini: { fails: 0, openUntil: provider === 'codex' ? Date.now() + 24 * 3600_000 : 0 },
+    // freehand only participates when provider='freehand'; auto keeps the
+    // legacy codex-first chain so gen/polish output formats don't change.
+    freehand: { fails: 0, openUntil: provider === 'freehand' ? 0 : Date.now() + DAY },
+    codex: { fails: 0, openUntil: provider === 'gemini' ? Date.now() + DAY : 0 },
+    gemini: { fails: 0, openUntil: provider === 'codex' ? Date.now() + DAY : 0 },
   };
-  const counts = { codex: 0, gemini: 0, waits: 0 };
+  const counts = { freehand: 0, codex: 0, gemini: 0, waits: 0 };
 
   const classifyCodex = (e) => {
     const m = String(e?.message ?? e);
@@ -257,6 +291,15 @@ export function createLlmChannel({ workers = 3, headed = false, provider = 'auto
     if (/empty-response/i.test(m)) return { kind: 'degraded', until: Date.now() + 3 * 60_000 };
     return { kind: 'transient', until: Date.now() + 90_000 };
   };
+  // fcc-server pool errors (503 upstream / all providers cooling) last
+  // minutes - treat like quota. ECONNREFUSED/crash = fcc itself down -
+  // short cooldown then straight to the next provider.
+  const classifyFreehand = (e) => {
+    const m = String(e?.message ?? e);
+    if (/ECONNREFUSED|ENOENT|spawn/i.test(m)) return { kind: 'down', until: Date.now() + 5 * 60_000 };
+    if (/503|failing|cooling|429|402/i.test(m)) return { kind: 'quota', until: Date.now() + 10 * 60_000 };
+    return { kind: 'transient', until: Date.now() + 90_000 };
+  };
   const open = (p, until, why) => {
     circ[p].openUntil = Math.max(circ[p].openUntil, until);
     console.log(`  [llm] circuit ${p} OPEN ${Math.round((until - Date.now()) / 1000)}s (${why})`);
@@ -265,15 +308,31 @@ export function createLlmChannel({ workers = 3, headed = false, provider = 'auto
   async function call(prompt) {
     for (;;) {
       const now = Date.now();
+      const freehandOpen = now < circ.freehand.openUntil;
       const codexOpen = now < circ.codex.openUntil;
       const gemOpen = !gemini || now < circ.gemini.openUntil;
-      if (codexOpen && gemOpen) {
-        const wake = Math.min(circ.codex.openUntil, circ.gemini.openUntil) - now;
+      if (freehandOpen && codexOpen && gemOpen) {
+        const wake = Math.min(circ.freehand.openUntil, circ.codex.openUntil, circ.gemini.openUntil) - now;
         const wait = Math.min(Math.max(wake, 10_000), 15 * 60_000);
         counts.waits++;
         console.log(`  [llm] all providers cooling - sleep ${Math.round(wait / 1000)}s (wait #${counts.waits})`);
         await sleep(wait);
         continue;
+      }
+      if (!freehandOpen) {
+        try {
+          const text = await freehandRun(prompt);
+          circ.freehand.fails = 0;
+          counts.freehand++;
+          return { text, provider: 'freehand' };
+        } catch (e) {
+          const c = classifyFreehand(e);
+          circ.freehand.fails++;
+          if (circ.freehand.fails >= OPEN_AFTER || c.kind === 'quota' || c.kind === 'down')
+            open('freehand', c.until, `${c.kind}: ${String(e?.message ?? e).slice(0, 80)}`);
+          if (circ.freehand.openUntil > Date.now()) continue;
+          await sleep(2_000); continue;
+        }
       }
       if (!codexOpen) {
         try {

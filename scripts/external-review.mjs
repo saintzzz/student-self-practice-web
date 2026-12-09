@@ -73,9 +73,9 @@ const prompt =
   `If nothing actionable, say CLEAN explicitly. Terse, high signal.\n\n` +
   `DIFF (${label}):\n${diff}`;
 
-console.log(`Running external review on ${label} (codex primary, gemini-web fallback)...`);
-const llmProvider = ['auto', 'codex', 'gemini'].includes(process.env.LLM_PROVIDER)
-  ? process.env.LLM_PROVIDER : 'auto';
+console.log(`Running external review on ${label} (freehand/claude primary, codex + gemini-web fallback)...`);
+const llmProvider = ['auto', 'codex', 'gemini', 'freehand'].includes(process.env.LLM_PROVIDER)
+  ? process.env.LLM_PROVIDER : 'freehand';
 const channel = createLlmChannel({ workers: 1, provider: llmProvider });
 let output, provider;
 try {
