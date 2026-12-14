@@ -100,7 +100,7 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
           </p>
         )}
       </div>
-      {error && (
+      {!loading && error && (
         <div role="alert" data-testid="trouble-error">
           <p className={`${BODY} text-rose-600`}>Không tải được báo cáo - thử lại nhé.</p>
           <button

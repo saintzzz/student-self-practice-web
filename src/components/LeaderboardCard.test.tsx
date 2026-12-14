@@ -77,10 +77,10 @@ describe('LeaderboardCard (CR-30)', () => {
     expect(fetchLeaderboardMock).toHaveBeenCalledTimes(2);
   });
 
-  it('CR-159 no-session routes to the login affordance, not retry', async () => {
+  it('CR-159 no-session routes to re-login guidance, not retry', async () => {
     fetchLeaderboardMock.mockResolvedValue({ status: 'unauth' });
     render(<LeaderboardCard gradeId="grade-4" isGuest={false} />);
-    await waitFor(() => expect(screen.getByText(/Đăng nhập để thi đua/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Phiên đăng nhập đã hết/)).toBeTruthy());
     expect(screen.queryByTestId('leaderboard-retry')).toBeNull();
     expect(screen.queryByTestId('leaderboard-error')).toBeNull();
   });
