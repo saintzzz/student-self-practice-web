@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchLeaderboard, type LeaderboardEntry } from '../lib/leaderboard';
 import { isSupabaseConfigured } from '../lib/supabase/client';
 import { CARD_DAY, BTN_SECONDARY_PAPER, ROW_DAY } from '../lib/ui/tokens';
@@ -23,21 +23,22 @@ export default function LeaderboardCard({ gradeId, isGuest, onLogin }: Leaderboa
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [unauth, setUnauth] = useState(false);
   const configured = isSupabaseConfigured();
   const { density } = useViewer();
+  const gen = useRef(0);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(() => {
+    const g = ++gen.current;
     setLoaded(false);
     setFailed(false);
-    void fetchLeaderboard(gradeId).then((rows) => {
-      if (rows === null) {
-        /* CR-159: the rpc collapses errors AND no-session to null - a
-           configured+signed-in viewer seeing null is a fetch failure,
-           not an empty board, so it gets the retry affordance. */
-        setFailed(true);
-      } else {
-        setEntries(rows);
-      }
+    setUnauth(false);
+    void fetchLeaderboard(gradeId).then((res) => {
+      if (g !== gen.current) return;
+      if (res.status === 'ok') setEntries(res.rows);
+      else if (res.status === 'unauth') setUnauth(true);
+      else setFailed(true);
       setLoaded(true);
     });
   }, [gradeId]);
@@ -47,10 +48,21 @@ export default function LeaderboardCard({ gradeId, isGuest, onLogin }: Leaderboa
     load();
   }, [gradeId, isGuest, configured, load]);
 
+  /* r276: after a retry-initiated success the error block (and its
+     focused button) unmounts - return focus to the card heading. */
+  const wasFailed = useRef(false);
+  useEffect(() => {
+    if (failed) wasFailed.current = true;
+    else if (wasFailed.current && loaded) {
+      wasFailed.current = false;
+      headingRef.current?.focus();
+    }
+  }, [failed, loaded]);
+
   return (
     <div data-testid="leaderboard-card" className={`mt-4 ${CARD_DAY} text-left`}>
-      <h2 className="font-display text-xl font-extrabold text-amber-800"><IconTrophy size={20} className="mr-1.5 inline-block" /> Bảng xếp hạng tuần</h2>
-      {isGuest ? (
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-xl font-extrabold text-amber-800"><IconTrophy size={20} className="mr-1.5 inline-block" /> Bảng xếp hạng tuần</h2>
+      {isGuest || unauth ? (
         <div className="mt-3 text-center">
           <p className="text-sm font-semibold text-slate-600">
             Đăng nhập để thi đua xếp hạng với các bạn cùng lớp nhé!
@@ -69,14 +81,15 @@ export default function LeaderboardCard({ gradeId, isGuest, onLogin }: Leaderboa
         </div>
       ) : !configured ? (
         /* CR-73: explicit locked/empty state when Supabase is absent -
-           the card used to spin "Đang tải…" forever. */
+           the card used to spin "Đang tải…" forever. CR-159 r276: no
+           "thử lại" promise here - retry cannot fix a missing env. */
         <p data-testid="leaderboard-locked" className="mt-3 text-sm font-semibold text-slate-500">
-          <IconLock size={16} className="mr-1 inline-block" /> Bảng xếp hạng tạm chưa kết nối - thử lại sau nhé!
+          <IconLock size={16} className="mr-1 inline-block" /> Bảng xếp hạng tạm chưa kết nối.
         </p>
       ) : !loaded ? (
         <p className="mt-3 text-sm font-semibold text-slate-500">Đang tải bảng xếp hạng...</p>
       ) : failed ? (
-        <div data-testid="leaderboard-error" className="mt-3">
+        <div data-testid="leaderboard-error" role="alert" className="mt-3">
           <p className="text-sm font-semibold text-rose-600">Chưa tải được bảng xếp hạng - em thử lại nhé.</p>
           <button
             type="button"

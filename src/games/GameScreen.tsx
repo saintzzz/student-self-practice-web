@@ -237,7 +237,7 @@ export default function GameScreen({ grade, gameId, onExit }: GameScreenProps) {
             <div data-testid="game-end-screen" className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
               <StarRain stars={stars} />
               <p className="font-display text-2xl font-extrabold text-white">
-                {stars >= 3 ? 'Xuất sắc!' : stars >= 1 ? 'Làm tốt lắm!' : 'Cố lên em!'}
+                {stars >= 3 ? 'Em làm xuất sắc!' : stars >= 1 ? 'Làm tốt lắm!' : 'Cố lên em!'}
               </p>
               <p className="text-lg font-semibold text-amber-200">
                 {end.points}/{end.maxPoints} điểm - {end.correctCount} câu đúng

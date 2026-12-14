@@ -6,7 +6,7 @@ import {
   type AttributionLoadState,
 } from '../lib/credits/attribution';
 
-import { NAV_PILL, H1, H2, SCREEN_ENTER } from '../lib/ui/tokens';
+import { NAV_PILL, H1, H2, SCREEN_ENTER, BTN_SECONDARY_NAVY } from '../lib/ui/tokens';
 import { IconArrowLeft } from './icons';
 
 const PILL = NAV_PILL;
@@ -38,6 +38,17 @@ export default function CreditsScreen({ onBack }: CreditsScreenProps) {
     load();
   }, [load]);
 
+  /* r276: after a retry-initiated success the error block (and its
+     focused button) unmounts - return focus to the screen heading. */
+  const wasError = useRef(false);
+  useEffect(() => {
+    if (state.status === 'error') wasError.current = true;
+    else if (wasError.current && state.status === 'ready') {
+      wasError.current = false;
+      headingRef.current?.focus();
+    }
+  }, [state.status]);
+
   return (
     <div className={`mx-auto max-w-2xl px-4 py-6 text-left sm:py-10 ${SCREEN_ENTER}`}>
       <button type="button" data-testid="credits-back" onClick={onBack} className={`mb-6 ${PILL}`}>
@@ -63,7 +74,7 @@ export default function CreditsScreen({ onBack }: CreditsScreenProps) {
       )}
 
       {state.status === 'error' && (
-        <div className="rounded-2xl border-4 border-rose-300 bg-rose-500/15 p-4">
+        <div role="alert" className="rounded-2xl border-4 border-rose-300 bg-rose-500/15 p-4">
           <p data-testid="credits-error" className="text-base font-semibold text-rose-300">
             Không tải được danh sách nguồn hình ảnh - em thử lại nhé.
           </p>
@@ -71,7 +82,7 @@ export default function CreditsScreen({ onBack }: CreditsScreenProps) {
             type="button"
             data-testid="credits-retry"
             onClick={load}
-            className="mt-3 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white transition hover:bg-emerald-500 active:scale-95"
+            className={`mt-3 ${BTN_SECONDARY_NAVY}`}
           >
             Thử lại
           </button>

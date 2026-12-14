@@ -31,6 +31,9 @@ in reverse: the words promise agency the UI doesn't deliver.
   no selection changes.
 - `LeaderboardCard`: retry re-runs the entry fetch; only shown when
   configured-but-failed vs the deliberate !configured lock.
+  `fetchLeaderboard` becomes a discriminated result (ok / unauth /
+  error): no-session routes to the login affordance, never an
+  endless retry (r276).
 - `CreditsScreen`: retry re-runs the same load path the mount effect
   uses.
 - Regression tests: error state renders the button; clicking it

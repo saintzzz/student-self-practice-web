@@ -1,0 +1,13 @@
+# External Review - Round 276 (freehand)
+
+Reviewer: freehand (real external run). Scope: commit 8a1b080, HEAD=8a1b080.
+
+1. [major] src/components/LeaderboardCard.tsx:29-48 - new `load()` drops the old cancellation guard (no gen/cancel check); a grade change or double retry lets a stale fetch overwrite `entries`/`failed`/`loaded` with the previous grade's result - fix: add a generation ref like `ClassTroubleCard.tsx:36` and ignore stale resolutions.
+2. [minor] src/components/LeaderboardCard.tsx:74 - `!configured` branch still renders "thử lại sau nhé!" with no action, the exact false affordance CR-159 targets, permanently on guest-only builds - fix: drop the retry promise from the locked copy (retry cannot fix missing env).
+3. [minor] src/components/LeaderboardCard.tsx:33-37 - `fetchLeaderboard` returns `null` for no-session as well as RPC error (`src/lib/leaderboard.ts:22`); the comment's "signed-in viewer" invariant is unenforced, so an expired/raced session gets an endless retry loop with no login path - fix: return a discriminated unauthenticated result and route to login.
+4. [minor] src/components/ClassTroubleCard.tsx:38-47,97-109 - `load()` never clears `error`, so during a retry the error alert, loading text, and an enabled retry button render together and spam-clicks fire parallel RPCs - fix: `setError(null)` on load start and/or hide/disable the error block while `loading`.
+5. [minor] src/components/ClassTroubleCard.tsx:60,68-69 - unguarded `localStorage` access throws in Safari private/blocked storage (the case `src/lib/engagement/store.ts:318-326` probes for): `getItem` throw in the init effect, `setItem` throw in `pick` - fix: wrap in try/catch and fail open to manual picking.
+6. [minor] src/components/CreditsScreen.tsx:74 - retry button hardcodes `px-4 py-2` emerald (~36px tall, white-on-emerald-600 ≈3.8:1, fails AA) instead of the `min-h-[48px]` `BTN_SECONDARY_PAPER` token the other two retries in this commit use - fix: use the token.
+7. [minor] src/games/GameScreen.tsx:240 - sweep changed 1-2★ "Giỏi lắm!" to "Làm tốt lắm!" but left 3★ "Xuất sắc!", inconsistent with CR-158's acceptance that no verdict carries superlative trait/performance praise - fix: action-shaped copy for both tiers or document the exception in CR-158.
+8. [minor] src/components/CreditsScreen.tsx:66, src/components/LeaderboardCard.tsx:79 - error containers have no `role="alert"`/`aria-live` (ClassTroubleCard:98 has one), so screen readers are never notified; on retry success the button unmounts and focus drops to `body` in all three surfaces - fix: add alert semantics and move focus to the settled status/heading.
+

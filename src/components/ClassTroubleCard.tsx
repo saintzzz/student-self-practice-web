@@ -37,7 +37,8 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
 
   const load = useCallback(async (cid: string) => {
     const g = ++gen.current;
-    if (!cid) { setReport(null); setError(null); setLoading(false); return; }
+    setError(null);
+    if (!cid) { setReport(null); setLoading(false); return; }
     setLoading(true);
     const { data, error: err } = await classPracticeTrouble(cid, WINDOW_DAYS);
     if (g !== gen.current) return;
@@ -57,7 +58,10 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
   useEffect(() => {
     if (initialized.current || classes.length === 0) return;
     initialized.current = true;
-    const stored = window.localStorage.getItem(LAST_CLASS_KEY);
+    /* r276: Safari private/blocked storage throws on access - fail
+       open to manual picking, same fail-open as engagement/store.ts. */
+    let stored: string | null = null;
+    try { stored = window.localStorage.getItem(LAST_CLASS_KEY); } catch { /* storage blocked */ }
     const remembered = stored && classes.some((c) => c.id === stored) ? stored : null;
     const initial = classes.length === 1 ? classes[0].id : remembered;
     if (initial) setClassId(initial);
@@ -65,8 +69,10 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
 
   const pick = (id: string) => {
     setClassId(id);
-    if (id) window.localStorage.setItem(LAST_CLASS_KEY, id);
-    else window.localStorage.removeItem(LAST_CLASS_KEY);
+    try {
+      if (id) window.localStorage.setItem(LAST_CLASS_KEY, id);
+      else window.localStorage.removeItem(LAST_CLASS_KEY);
+    } catch { /* storage blocked - remembering is best-effort */ }
   };
 
   return (
@@ -100,8 +106,9 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
           <button
             type="button"
             data-testid="trouble-retry"
+            disabled={loading}
             onClick={() => void load(classId)}
-            className={`mt-2 ${BTN_SECONDARY_PAPER}`}
+            className={`mt-2 ${BTN_SECONDARY_PAPER} disabled:opacity-60`}
           >
             Thử lại
           </button>
