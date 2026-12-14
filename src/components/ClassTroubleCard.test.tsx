@@ -28,7 +28,10 @@ const REPORT: ClassTroubleReport = {
 const ok = (data: ClassTroubleReport) => ({ data, error: null });
 
 describe('ClassTroubleCard', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+  });
 
   it('does not fetch until a class is picked', () => {
     render(<ClassTroubleCard classes={CLASSES} />);
@@ -60,5 +63,46 @@ describe('ClassTroubleCard', () => {
     const { getByTestId } = render(<ClassTroubleCard classes={CLASSES} />);
     fireEvent.change(getByTestId('trouble-class'), { target: { value: 'c1' } });
     await waitFor(() => expect(getByTestId('trouble-error')).toBeTruthy());
+  });
+
+  it('CR-159 retry button re-runs the failed load', async () => {
+    vi.mocked(classPracticeTrouble)
+      .mockResolvedValueOnce({ data: null, error: 'forbidden' })
+      .mockResolvedValue(ok(REPORT));
+    const { getByTestId } = render(<ClassTroubleCard classes={CLASSES} />);
+    fireEvent.change(getByTestId('trouble-class'), { target: { value: 'c1' } });
+    await waitFor(() => expect(getByTestId('trouble-error')).toBeTruthy());
+
+    fireEvent.click(getByTestId('trouble-retry'));
+    await waitFor(() => expect(getByTestId('trouble-skills')).toBeTruthy());
+    expect(classPracticeTrouble).toHaveBeenCalledTimes(2);
+    expect(classPracticeTrouble).toHaveBeenLastCalledWith('c1', 30);
+  });
+
+  it('CR-160 a single class auto-loads without touching the picker', async () => {
+    vi.mocked(classPracticeTrouble).mockResolvedValue(ok(REPORT));
+    render(<ClassTroubleCard classes={[CLASSES[0]]} />);
+    await waitFor(() => expect(classPracticeTrouble).toHaveBeenCalledWith('c1', 30));
+  });
+
+  it('CR-160 restores the last picked class from localStorage', async () => {
+    window.localStorage.setItem('ea_trouble_class', 'c2');
+    vi.mocked(classPracticeTrouble).mockResolvedValue(ok(REPORT));
+    render(<ClassTroubleCard classes={CLASSES} />);
+    await waitFor(() => expect(classPracticeTrouble).toHaveBeenCalledWith('c2', 30));
+  });
+
+  it('CR-160 a stale stored id falls back to the placeholder', () => {
+    window.localStorage.setItem('ea_trouble_class', 'deleted-class');
+    render(<ClassTroubleCard classes={CLASSES} />);
+    expect(classPracticeTrouble).not.toHaveBeenCalled();
+  });
+
+  it('CR-160 switching classes persists the new pick', async () => {
+    vi.mocked(classPracticeTrouble).mockResolvedValue(ok(REPORT));
+    const { getByTestId } = render(<ClassTroubleCard classes={CLASSES} />);
+    fireEvent.change(getByTestId('trouble-class'), { target: { value: 'c2' } });
+    await waitFor(() => expect(classPracticeTrouble).toHaveBeenCalledWith('c2', 30));
+    expect(window.localStorage.getItem('ea_trouble_class')).toBe('c2');
   });
 });

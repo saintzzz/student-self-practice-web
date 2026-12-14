@@ -147,6 +147,22 @@ describe('CreditsScreen (AC-7.x)', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('CR-159 the error state offers a working retry button', async () => {
+    let calls = 0;
+    stubFetch(async () => {
+      calls += 1;
+      return calls === 1
+        ? { ok: false, json: async () => ({}) }
+        : { ok: true, json: async () => MANIFEST };
+    });
+    render(<CreditsScreen onBack={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId('credits-error')).toBeInTheDocument());
+
+    await userEvent.click(screen.getByTestId('credits-retry'));
+    await waitFor(() => expect(screen.getByTestId('credits-collection-twemoji')).toBeInTheDocument());
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('moves focus to the h1 on open (AC-7.10)', async () => {
     render(<CreditsScreen onBack={() => {}} />);
     await waitFor(() =>

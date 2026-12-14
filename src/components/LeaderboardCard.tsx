@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fetchLeaderboard, type LeaderboardEntry } from '../lib/leaderboard';
 import { isSupabaseConfigured } from '../lib/supabase/client';
 import { CARD_DAY, BTN_SECONDARY_PAPER, ROW_DAY } from '../lib/ui/tokens';
@@ -22,22 +22,30 @@ const MEDAL_COLORS = ['text-amber-500', 'text-slate-400', 'text-orange-500'];
 export default function LeaderboardCard({ gradeId, isGuest, onLogin }: LeaderboardCardProps) {
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   const configured = isSupabaseConfigured();
   const { density } = useViewer();
 
+  const load = useCallback(() => {
+    setLoaded(false);
+    setFailed(false);
+    void fetchLeaderboard(gradeId).then((rows) => {
+      if (rows === null) {
+        /* CR-159: the rpc collapses errors AND no-session to null - a
+           configured+signed-in viewer seeing null is a fetch failure,
+           not an empty board, so it gets the retry affordance. */
+        setFailed(true);
+      } else {
+        setEntries(rows);
+      }
+      setLoaded(true);
+    });
+  }, [gradeId]);
+
   useEffect(() => {
     if (isGuest || !configured) return;
-    let cancelled = false;
-    void fetchLeaderboard(gradeId).then((rows) => {
-      if (!cancelled) {
-        setEntries(rows ?? []);
-        setLoaded(true);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [gradeId, isGuest, configured]);
+    load();
+  }, [gradeId, isGuest, configured, load]);
 
   return (
     <div data-testid="leaderboard-card" className={`mt-4 ${CARD_DAY} text-left`}>
@@ -67,6 +75,18 @@ export default function LeaderboardCard({ gradeId, isGuest, onLogin }: Leaderboa
         </p>
       ) : !loaded ? (
         <p className="mt-3 text-sm font-semibold text-slate-500">Đang tải bảng xếp hạng...</p>
+      ) : failed ? (
+        <div data-testid="leaderboard-error" className="mt-3">
+          <p className="text-sm font-semibold text-rose-600">Chưa tải được bảng xếp hạng - em thử lại nhé.</p>
+          <button
+            type="button"
+            data-testid="leaderboard-retry"
+            onClick={load}
+            className={`mt-2 ${BTN_SECONDARY_PAPER}`}
+          >
+            Thử lại
+          </button>
+        </div>
       ) : entries!.length === 0 ? (
         <p data-testid="leaderboard-empty" className="mt-3 text-sm font-semibold text-slate-600">
           Chưa có ai lên bảng tuần này - bé hãy là người đầu tiên!

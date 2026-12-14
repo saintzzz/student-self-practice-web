@@ -63,9 +63,15 @@ describe('LeaderboardCard (CR-30)', () => {
     await waitFor(() => expect(screen.getByTestId('leaderboard-empty')).toBeTruthy());
   });
 
-  it('rpc failure falls back to the empty state, never throws', async () => {
+  it('CR-159 rpc failure shows an error + retry, never the empty state', async () => {
     fetchLeaderboardMock.mockResolvedValue(null);
     render(<LeaderboardCard gradeId="grade-4" isGuest={false} />);
-    await waitFor(() => expect(screen.getByTestId('leaderboard-empty')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('leaderboard-error')).toBeTruthy());
+    expect(screen.queryByTestId('leaderboard-empty')).toBeNull();
+
+    fetchLeaderboardMock.mockResolvedValue(ROWS);
+    await userEvent.click(screen.getByTestId('leaderboard-retry'));
+    await waitFor(() => expect(screen.getByText('Bé An')).toBeTruthy());
+    expect(fetchLeaderboardMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -219,7 +219,7 @@ export default function FlashcardScreen({ grade, onExit }: FlashcardScreenProps)
         return (
           <SummaryPanel
             mood="celebrating"
-            heading={`Em đã xem hết ${total} thẻ - giỏi lắm!`}
+            heading={`Em đã xem hết ${total} thẻ rồi!`}
             known={tally.known}
             again={tally.again}
             primary="Học tiếp bộ mới"

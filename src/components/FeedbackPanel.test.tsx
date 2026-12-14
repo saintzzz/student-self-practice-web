@@ -181,7 +181,7 @@ describe('FeedbackPanel', () => {
         <FeedbackPanel kind="extra-letter" isCorrect={true} correctWord="cat" explanation="Explanation." />,
       );
 
-      const headline = screen.getByText('Chính xác! Giỏi quá!').parentElement!;
+      const headline = screen.getByText('Chính xác! Em làm được rồi!').parentElement!;
       expect(headline.tagName).toBe('DIV');
       // The correct-word line still has no non-phrasing content - it stays a <p>.
       expect(screen.getByText(/Từ đúng là:/).tagName).toBe('P');

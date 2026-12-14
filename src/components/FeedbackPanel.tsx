@@ -183,7 +183,7 @@ export default function FeedbackPanel({ kind, isCorrect, correctWord, explanatio
         {mascotPlacement === 'inline' && (
           <Mascot mood={isCorrect ? (celebrate ? 'celebrating' : 'happy') : 'encouraging'} size="inline" />
         )}
-        {isCorrect ? (headlines?.correct ?? 'Chính xác! Giỏi quá!') : (headlines?.wrong ?? wrongHeadline(wrongStreak))}
+        {isCorrect ? (headlines?.correct ?? 'Chính xác! Em làm được rồi!') : (headlines?.wrong ?? wrongHeadline(wrongStreak))}
       </HeadlineTag>
       {!isCorrect && pickedAnswer && (
         /* kids-UX s3.4: no strikethrough - striking the child's pick reads

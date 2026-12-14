@@ -95,7 +95,7 @@ export default function PetCard() {
             />
           )}
           <p className="text-sm font-extrabold text-amber-800">
-            <IconParty size={18} className="mr-1 inline-block text-amber-600" /> {pet.nameVi} vừa lớn lên thành {pet.stageName}! Giỏi quá!
+            <IconParty size={18} className="mr-1 inline-block text-amber-600" /> {pet.nameVi} vừa lớn lên thành {pet.stageName}! Em chăm bé tốt lắm!
           </p>
           <button
             type="button"

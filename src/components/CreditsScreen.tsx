@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   displayCreator,
   fetchAttribution,
@@ -26,20 +26,17 @@ export default function CreditsScreen({ onBack }: CreditsScreenProps) {
   const [state, setState] = useState<AttributionLoadState>({ status: 'loading' });
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  const load = useCallback(() => {
+    setState({ status: 'loading' });
+    fetchAttribution()
+      .then((manifest) => setState({ status: 'ready', manifest }))
+      .catch(() => setState({ status: 'error' }));
+  }, []);
+
   useEffect(() => {
     headingRef.current?.focus();
-    let cancelled = false;
-    fetchAttribution()
-      .then((manifest) => {
-        if (!cancelled) setState({ status: 'ready', manifest });
-      })
-      .catch(() => {
-        if (!cancelled) setState({ status: 'error' });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    load();
+  }, [load]);
 
   return (
     <div className={`mx-auto max-w-2xl px-4 py-6 text-left sm:py-10 ${SCREEN_ENTER}`}>
@@ -66,12 +63,19 @@ export default function CreditsScreen({ onBack }: CreditsScreenProps) {
       )}
 
       {state.status === 'error' && (
-        <p
-          data-testid="credits-error"
-          className="rounded-2xl border-4 border-rose-300 bg-rose-500/15 p-4 text-base font-semibold text-rose-300"
-        >
-          Không tải được danh sách nguồn hình ảnh. Vui lòng thử lại sau.
-        </p>
+        <div className="rounded-2xl border-4 border-rose-300 bg-rose-500/15 p-4">
+          <p data-testid="credits-error" className="text-base font-semibold text-rose-300">
+            Không tải được danh sách nguồn hình ảnh - em thử lại nhé.
+          </p>
+          <button
+            type="button"
+            data-testid="credits-retry"
+            onClick={load}
+            className="mt-3 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white transition hover:bg-emerald-500 active:scale-95"
+          >
+            Thử lại
+          </button>
+        </div>
       )}
 
       {state.status === 'ready' && (

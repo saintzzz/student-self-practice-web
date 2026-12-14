@@ -44,7 +44,7 @@ export default function PronunciationFeedbackPanel({
       {/* CR-82 s11: the wrong verdict reads as a sky "let's learn" tint -
           rose is reserved for destructive/urgent status, never answer-wrong. */}
       <p className={`text-2xl font-extrabold ${isCorrect ? 'text-emerald-300' : 'text-sky-200'}`}>
-        {isCorrect ? 'Phát âm khá chuẩn rồi, giỏi quá!' : 'Chưa thật gần đúng, cố lên nhé!'}
+        {isCorrect ? 'Phát âm khá chuẩn rồi!' : 'Chưa thật gần đúng, cố lên nhé!'}
       </p>
 
       {hasTranscript ? (

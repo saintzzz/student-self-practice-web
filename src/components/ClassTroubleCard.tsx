@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { classPracticeTrouble, type ClassTroubleReport } from '../lib/classTrouble';
 import { skillLabel } from '../lib/engagement/skills';
-import { BODY } from '../lib/ui/tokens';
+import { BODY, BTN_SECONDARY_PAPER } from '../lib/ui/tokens';
 
 interface PracticeClass {
   id: string;
@@ -26,6 +26,8 @@ function pctBadge(pct: number): string {
  * Data scope is qb_attempt_events = bank-path answers only; the
  * coverage line says so instead of implying all practice.
  */
+const LAST_CLASS_KEY = 'ea_trouble_class';
+
 export default function ClassTroubleCard({ classes }: { classes: PracticeClass[] }) {
   const [classId, setClassId] = useState('');
   const [report, setReport] = useState<ClassTroubleReport | null>(null);
@@ -46,6 +48,27 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
 
   useEffect(() => { void load(classId); }, [classId, load]);
 
+  /* CR-160 (edu-research W51 G3): daily-check pattern - a single-class
+     teacher never touches the picker, a multi-class teacher reopens to
+     the last class; a stored id that left the roster falls back to the
+     placeholder. Runs once when the class list first arrives so a manual
+     reset to the placeholder is not overridden. */
+  const initialized = useRef(false);
+  useEffect(() => {
+    if (initialized.current || classes.length === 0) return;
+    initialized.current = true;
+    const stored = window.localStorage.getItem(LAST_CLASS_KEY);
+    const remembered = stored && classes.some((c) => c.id === stored) ? stored : null;
+    const initial = classes.length === 1 ? classes[0].id : remembered;
+    if (initial) setClassId(initial);
+  }, [classes]);
+
+  const pick = (id: string) => {
+    setClassId(id);
+    if (id) window.localStorage.setItem(LAST_CLASS_KEY, id);
+    else window.localStorage.removeItem(LAST_CLASS_KEY);
+  };
+
   return (
     <div className="mb-4 rounded-2xl bg-sky-50 p-4 ring-1 ring-sky-100" data-testid="class-trouble-card">
       <h3 className="mb-2 text-base font-bold text-sky-900">Điểm yếu của lớp ({WINDOW_DAYS} ngày)</h3>
@@ -54,7 +77,7 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
         aria-label="Chọn lớp"
         className={`${INPUT} mb-3`}
         value={classId}
-        onChange={(e) => setClassId(e.target.value)}
+        onChange={(e) => pick(e.target.value)}
       >
         <option value="">- chọn lớp -</option>
         {classes.map((c) => (
@@ -71,7 +94,19 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
           </p>
         )}
       </div>
-      {error && <p role="alert" className={`${BODY} text-rose-600`} data-testid="trouble-error">Không tải được báo cáo - thử lại sau.</p>}
+      {error && (
+        <div role="alert" data-testid="trouble-error">
+          <p className={`${BODY} text-rose-600`}>Không tải được báo cáo - thử lại nhé.</p>
+          <button
+            type="button"
+            data-testid="trouble-retry"
+            onClick={() => void load(classId)}
+            className={`mt-2 ${BTN_SECONDARY_PAPER}`}
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
 
       {!loading && !error && report && (
         <>
