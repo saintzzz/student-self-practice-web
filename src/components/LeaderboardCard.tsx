@@ -10,6 +10,9 @@ interface LeaderboardCardProps {
   /** Guest -> lock prompt instead of any data. */
   isGuest: boolean;
   onLogin?: () => void;
+  /** r281: student "Đăng nhập lại" runs a real sign-out - it disables
+      while the teardown runs so repeat taps no-op. */
+  signingOut?: boolean;
 }
 
 const MEDAL_COLORS = ['text-amber-500', 'text-slate-400', 'text-orange-500'];
@@ -19,7 +22,7 @@ const MEDAL_COLORS = ['text-amber-500', 'text-slate-400', 'text-orange-500'];
  * standings only (name + weekly totals) - the rpc never exposes other
  * students' history.
  */
-export default function LeaderboardCard({ gradeId, isGuest, onLogin }: LeaderboardCardProps) {
+export default function LeaderboardCard({ gradeId, isGuest, onLogin, signingOut }: LeaderboardCardProps) {
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -76,10 +79,11 @@ export default function LeaderboardCard({ gradeId, isGuest, onLogin }: Leaderboa
               type="button"
               data-testid="leaderboard-login"
               onClick={onLogin}
+              disabled={signingOut}
               className={`mt-3 ${BTN_SECONDARY_PAPER}`}
               style={{ minHeight: density.primaryMinH }}
             >
-              Đăng nhập
+              {signingOut ? 'Đang đăng xuất...' : 'Đăng nhập'}
             </button>
           )}
         </div>

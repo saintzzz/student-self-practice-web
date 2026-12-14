@@ -92,6 +92,9 @@ interface StartBatchScreenProps {
   /** CR-50: assessment forms are a teacher surface - admin only. */
   isAdmin?: boolean;
   onLogin?: () => void;
+  /** r281: the student re-login CTA is a real sign-out - it disables
+      while the flush/teardown runs so repeat taps no-op. */
+  signingOut?: boolean;
 }
 
 /** CR-24: IOE-style Thi thử - 3 chương trình riêng biệt.
@@ -225,7 +228,7 @@ function FormPicker({ gradeId, programId, isAdmin, onStartExam }: { gradeId: str
  *  - CR-46 preserved: every grade reaches every program/mode - only
  *    the container path differs per band.
  */
-export default function StartBatchScreen({ grade, onStartBatch, onStartExam, onArenaCreate, onArenaAccept, onArenaBot, onArenaLive, onStartFlashcards, onStartGame, onStartClassShow, initialHubTile, onBack, isGuest, isAdmin, onLogin }: StartBatchScreenProps) {
+export default function StartBatchScreen({ grade, onStartBatch, onStartExam, onArenaCreate, onArenaAccept, onArenaBot, onArenaLive, onStartFlashcards, onStartGame, onStartClassShow, initialHubTile, onBack, isGuest, isAdmin, onLogin, signingOut }: StartBatchScreenProps) {
   const examConfig = examConfigForGrade(grade.id);
   const { band, density } = useViewer();
   const isG12 = band === 'G12' || grade.id === 'grade-1' || grade.id === 'grade-2';
@@ -345,11 +348,12 @@ export default function StartBatchScreen({ grade, onStartBatch, onStartExam, onA
       onBot={arenaHandlers.onArenaBot}
       onLive={arenaHandlers.onArenaLive}
       onLogin={onLogin}
+      signingOut={signingOut}
     />
   ) : null;
 
   const leaderboardEl = (
-    <LeaderboardCard gradeId={grade.id} isGuest={isGuest ?? false} onLogin={onLogin} />
+    <LeaderboardCard gradeId={grade.id} isGuest={isGuest ?? false} onLogin={onLogin} signingOut={signingOut} />
   );
 
   /* CR-149 (P1-8): class co-op weekly lantern goal sits beside the

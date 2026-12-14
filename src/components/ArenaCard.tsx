@@ -15,6 +15,7 @@ export default function ArenaCard({
   onBot,
   onLive,
   onLogin,
+  signingOut,
 }: {
   gradeId: string;
   isGuest: boolean;
@@ -24,6 +25,8 @@ export default function ArenaCard({
   /** CR-97: real-time N-player race lobby - logged-in only. */
   onLive?: () => void;
   onLogin?: () => void;
+  /** r281: the login CTA can be a real sign-out - disable in flight. */
+  signingOut?: boolean;
 }) {
   const [open, setOpen] = useState<ArenaOpenChallenge[] | null>(null);
   const [recent, setRecent] = useState<ArenaRecentRow[] | null>(null);
@@ -83,10 +86,11 @@ export default function ArenaCard({
           <button
             type="button"
             onClick={onLogin}
+            disabled={signingOut}
             className={`flex-1 ${BTN_SECONDARY_PAPER}`}
             style={{ minHeight: density.primaryMinH }}
           >
-            Đăng nhập để đấu với bạn thật
+            {signingOut ? 'Đang đăng xuất...' : 'Đăng nhập để đấu với bạn thật'}
           </button>
         )}
       </div>

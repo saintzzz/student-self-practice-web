@@ -26,8 +26,9 @@ import {
   fetchMyAccount,
   fetchMyAllowedGrades,
   getSession,
-  logout,
+  logoutLocal,
   onAuthChange,
+  revokeSessionRemotely,
   type PracticeAccount,
 } from './lib/auth/practiceAuth';
 import { reloadPage, reloadPageOnce } from './lib/reload';
@@ -256,44 +257,55 @@ export default function App() {
     }
   }
 
-  /* r280: sign-out CTAs (auth chip + leaderboard re-login) can fire on
-     an offline/stalled path - the flush and the remote logout each get
-     a bounded race so the flow always lands on the login screen, and
-     repeat taps are no-ops via the in-flight guard. */
+  /* r280/r281: sign-out CTAs (auth chip + leaderboard re-login) can
+     fire on an offline/stalled path - the flush gets a bounded race so
+     the flow always lands on the login screen, and repeat taps are
+     no-ops via the in-flight guard + signingOut busy state. */
   const signingOutRef = useRef(false);
+  const [signingOut, setSigningOut] = useState(false);
   const SIGN_OUT_FLUSH_TIMEOUT_MS = 5000;
-  const SIGN_OUT_LOGOUT_TIMEOUT_MS = 4000;
+
+  /** r281: race-with-cleanup - the timer is cleared when the promise
+      settles first, so no stray resolve/closures linger. */
+  function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      p.catch(() => fallback).finally(() => clearTimeout(timer)),
+      new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), ms); }),
+    ]);
+  }
 
   async function handleSignOut(): Promise<void> {
     if (signingOutRef.current) return;
     signingOutRef.current = true;
+    setSigningOut(true);
     /* CR-45 (M4): flush while the session is still valid, then unbind,
        then clear the blob - but only when the flush actually reached
        the server. Clearing after a failed/offline flush would destroy
        progress that exists nowhere else; the owner marker keeps the
        blob safe until the same account resumes (and B1's pre-pull
        discard still protects any different account that logs in).
-       A timed-out flush resolves `false` -> blob preserved (r280). */
-    const synced = await Promise.race([
-      flushEngagement().then(() => true).catch(() => false),
-      new Promise<false>((resolve) => setTimeout(() => resolve(false), SIGN_OUT_FLUSH_TIMEOUT_MS)),
-    ]);
+       r281: the flush's own boolean is preserved - a false/timeout
+       resolution means the blob stays. */
+    const synced = await withTimeout(flushEngagement(), SIGN_OUT_FLUSH_TIMEOUT_MS, false);
     unbindEngagement();
     if (synced && getOwnerAccountId()) clearEngagementLocal();
     try {
-      // r13: remote revocation failures are surfaced, not silently
-      // dropped - local cleanup below still runs either way.
-      // r280: unbind BEFORE awaiting logout - auth-js fires SIGNED_OUT
-      // subscribers inside _removeSession before logout() resolves, so
-      // doing this in `finally` let the :230 callback see (uid -> null)
-      // and reloadPage() raced the SPA navigation every sign-out.
+      // r280: unbind BEFORE the local sign-out - auth-js fires
+      // SIGNED_OUT subscribers inside _removeSession, so a later unbind
+      // would let the :230 callback see (uid -> null) and reloadPage()
+      // race the SPA navigation.
       boundUidRef.current = null;
-      await Promise.race([
-        logout().catch((e) => console.warn('signOut failed:', e)),
-        new Promise<void>((resolve) => setTimeout(resolve, SIGN_OUT_LOGOUT_TIMEOUT_MS)),
-      ]);
+      /* r281: local session removal first - synchronous, no server
+         wait, kills the stored session so next launch cannot auto-login
+         the previous kid. Remote revocation is token-captured
+         fire-and-forget and cannot touch a successor session. */
+      const token = (await getSession().catch(() => null))?.access_token;
+      await logoutLocal().catch((e) => console.warn('local signOut failed:', e));
+      if (token) revokeSessionRemotely(token);
     } finally {
       signingOutRef.current = false;
+      setSigningOut(false);
       setMyAccount(null);
       setAllowedGrades(null);
       setBatch(null);
@@ -326,6 +338,17 @@ export default function App() {
        reload mid-flow. */
     boundUidRef.current = null;
     unbindEngagement();
+    /* r281: also END the underlying session - :187-195 can arrive with a
+       live Supabase session but no account; picking guest without a
+       local sign-out leaves an orphan session able to auto-login the
+       previous account on next launch. Local scope = synchronous, and
+       boundUidRef is already null so the :230 watcher stays quiet.
+       Token-captured remote revocation is fire-and-forget. */
+    void (async () => {
+      const token = (await getSession().catch(() => null))?.access_token;
+      await logoutLocal().catch(() => {});
+      if (token) revokeSessionRemotely(token);
+    })();
     setMyAccount(null);
     setAllowedGrades(null);
     setBatch(null);
@@ -613,6 +636,7 @@ export default function App() {
         <AdminScreen
           account={myAccount}
           onSignOut={handleSignOut}
+          signingOut={signingOut}
           onPractice={() => setScreen('grade-select')}
         />,
       ),
@@ -627,7 +651,7 @@ export default function App() {
     authMode === 'guest'
       ? { onLogin: () => { setAuthMode('login'); setScreen('login'); } }
       : authMode === 'student' || authMode === 'admin'
-        ? { onSignOut: handleSignOut }
+        ? { onSignOut: handleSignOut, signingOut }
         : {};
 
   // CR-47: joining a class can open new grade scopes - refetch them so
@@ -714,8 +738,12 @@ export default function App() {
         onStartClassShow={() => setScreen('classshow')}
         onBack={handleBackToGrades}
         initialHubTile={hubOpenTile}
-        isGuest={authMode !== 'student'}
+        /* r281: admin is not a guest - !== 'student' left admin with
+           dead guest copy (a "Đăng nhập" CTA under a live teacher
+           session). Only real guests/unauthed get guest treatment. */
+        isGuest={authMode === 'guest' || authMode === 'off'}
         isAdmin={authMode === 'admin'}
+        signingOut={signingOut}
         /* r279/r280: students route through handleSignOut (flush/unbind/
            clear identity, lands on login); guests navigate bare; admins
            get no CTA - a live teacher session must not be signed out by

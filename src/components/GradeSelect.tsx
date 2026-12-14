@@ -85,6 +85,8 @@ interface GradeSelectProps {
   allowedGrades?: readonly string[];
   /** CR-08: sign-out chip (signed-in users). */
   onSignOut?: () => void;
+  /** r281: sign-out in flight - CTAs disable so repeat taps no-op. */
+  signingOut?: boolean;
   /** CR-08: "Đăng nhập" chip for guests when Supabase is configured. */
   onLogin?: () => void;
   /** CR-13: guest trial - show the "1 vong moi lop" trial hint. */
@@ -106,7 +108,7 @@ interface GradeSelectProps {
  * shows the sky land; the card itself carries each land's identity so
  * all five lands are visible at once on the map.
  */
-export default function GradeSelect({ grades, onSelectGrade, onOpenCredits, focusCreditsLink, allowedGrades, onSignOut, onLogin, guestTrial, onPlacement, onReport, studentName, joinClassSlot }: GradeSelectProps) {
+export default function GradeSelect({ grades, onSelectGrade, onOpenCredits, focusCreditsLink, allowedGrades, onSignOut, signingOut, onLogin, guestTrial, onPlacement, onReport, studentName, joinClassSlot }: GradeSelectProps) {
   const creditsRef = useRef<HTMLButtonElement>(null);
   const [changePinOpen, setChangePinOpen] = useState(false);
   // kids-UX step 10 (AC-5.1): the parent report sits behind the arithmetic
@@ -158,9 +160,10 @@ export default function GradeSelect({ grades, onSelectGrade, onOpenCredits, focu
               type="button"
               data-testid="signout-button"
               onClick={onSignOut}
+              disabled={signingOut}
               className={NAV_PILL_SM_DAY}
             >
-              Đăng xuất
+              {signingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}
             </button>
           )}
         </div>

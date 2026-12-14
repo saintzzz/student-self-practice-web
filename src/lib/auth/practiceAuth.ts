@@ -43,6 +43,33 @@ export async function logout(): Promise<void> {
   if (error) throw error;
 }
 
+/**
+ * r281: local-scope sign-out - removes the persisted session
+ * synchronously (no server roundtrip) so navigation never waits on
+ * the network and a shared school device cannot auto-login the
+ * previous account on next launch.
+ */
+export async function logoutLocal(): Promise<void> {
+  const { error } = await (await getSupabase()).auth.signOut({ scope: 'local' });
+  if (error) throw error;
+}
+
+/**
+ * r281: remote revocation of a captured access token, fire-and-forget.
+ * The bearer is explicit, so it revokes the OLD session server-side
+ * and can never touch a successor session - unlike a late-settling
+ * global signOut(), which removes whatever session is then stored.
+ */
+export function revokeSessionRemotely(accessToken: string): void {
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+  if (!url || !key) return;
+  void fetch(`${url}/auth/v1/logout?scope=global`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, apikey: key },
+  }).catch((e) => console.warn('remote revoke failed:', e));
+}
+
 /** CR-17: student self-service PIN change (Supabase password update on the
  *  live session). PIN is alphanumeric, >= 6 chars - matches practice-admin. */
 export async function changePin(newPin: string): Promise<string | null> {

@@ -27,6 +27,8 @@ vi.mock('./lib/auth/practiceAuth', () => ({
   })),
   fetchMyAllowedGrades: vi.fn(async () => ['grade-1', 'grade-2', 'grade-3', 'grade-4', 'grade-5']),
   logout: vi.fn(async () => undefined),
+  logoutLocal: vi.fn(async () => undefined),
+  revokeSessionRemotely: vi.fn(),
   onAuthChange: vi.fn(async (cb: (s: Session | null) => void) => {
     authCb = cb;
     return { unsubscribe: () => undefined };
@@ -42,16 +44,29 @@ vi.mock('./lib/engagement/sync', () => ({
   unbindEngagement: vi.fn(),
 }));
 
+vi.mock('./lib/engagement/store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./lib/engagement/store')>();
+  return {
+    ...actual,
+    getOwnerAccountId: vi.fn(() => 'user-a'),
+    clearEngagementLocal: vi.fn(),
+  };
+});
+
 vi.mock('./lib/practiceResults', () => ({
   bindActivityOwner: vi.fn(async () => undefined),
 }));
 
 import App from './App';
-import { logout } from './lib/auth/practiceAuth';
+import { logoutLocal } from './lib/auth/practiceAuth';
+import { flushEngagement } from './lib/engagement/sync';
+import { clearEngagementLocal } from './lib/engagement/store';
 import userEvent from '@testing-library/user-event';
 
 afterEach(() => {
   reloadSpy.mockClear();
+  vi.mocked(clearEngagementLocal).mockClear();
+  vi.mocked(flushEngagement).mockReset().mockResolvedValue(true);
   authCb = null;
   sessionRef.current = { user: { id: 'user-a' } };
 });
@@ -84,9 +99,9 @@ describe('App cross-tab auth change (r17)', () => {
 
   it('r280 own sign-out lands on login without the reload race', async () => {
     /* auth-js awaits SIGNED_OUT subscribers inside _removeSession
-       before logout() resolves - simulate that ordering: the uid is
-       unbound BEFORE the await, so authCb(null) must not reload. */
-    vi.mocked(logout).mockImplementationOnce(async () => {
+       before logoutLocal() resolves - simulate that ordering: the uid
+       is unbound BEFORE the await, so authCb(null) must not reload. */
+    vi.mocked(logoutLocal).mockImplementationOnce(async () => {
       authCb?.(null);
     });
     render(<App />);
@@ -95,5 +110,27 @@ describe('App cross-tab auth change (r17)', () => {
     await userEvent.click(screen.getByTestId('signout-button'));
     await waitFor(() => expect(screen.getByTestId('login-username')).toBeTruthy());
     expect(reloadSpy).not.toHaveBeenCalled();
+  });
+
+  it('r281 a synced flush clears the owned blob on sign-out', async () => {
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('grade-card-grade-1')).toBeVisible());
+
+    await userEvent.click(screen.getByTestId('signout-button'));
+    await waitFor(() => expect(screen.getByTestId('login-username')).toBeTruthy());
+    expect(clearEngagementLocal).toHaveBeenCalledTimes(1);
+  });
+
+  it('r281 a failed flush keeps the local blob (no clearEngagementLocal)', async () => {
+    /* The blocker this regression guards: a discard-the-boolean wrapper
+       resolved the race `true` even when the push never reached the
+       server, so sign-out wiped progress that exists nowhere else. */
+    vi.mocked(flushEngagement).mockResolvedValueOnce(false);
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('grade-card-grade-1')).toBeVisible());
+
+    await userEvent.click(screen.getByTestId('signout-button'));
+    await waitFor(() => expect(screen.getByTestId('login-username')).toBeTruthy());
+    expect(clearEngagementLocal).not.toHaveBeenCalled();
   });
 });

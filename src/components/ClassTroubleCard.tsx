@@ -86,6 +86,9 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
   }, [classes]);
 
   const pick = (id: string) => {
+    /* r281: a class change consumes the pending retry flag - the new
+       pick-initiated load must not inherit the retry focus model. */
+    retried.current = false;
     setClassId(id);
     try {
       if (id) window.localStorage.setItem(LAST_CLASS_KEY, id);

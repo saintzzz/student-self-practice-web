@@ -52,11 +52,13 @@ interface PracticeClass {
 interface AdminScreenProps {
   account: PracticeAccount;
   onSignOut: () => void;
+  /** r281: sign-out in flight - the CTA disables so repeat taps no-op. */
+  signingOut?: boolean;
   /** Preview the practice flow (all grades) without leaving admin. */
   onPractice?: () => void;
 }
 
-export default function AdminScreen({ account, onSignOut, onPractice }: AdminScreenProps) {
+export default function AdminScreen({ account, onSignOut, signingOut, onPractice }: AdminScreenProps) {
   // CR-98: teachers land here too - account creation and question review
   // stay admin-only; class/assignment surfaces are already RLS-scoped.
   const isAdmin = account.role === 'admin';
@@ -233,8 +235,8 @@ export default function AdminScreen({ account, onSignOut, onPractice }: AdminScr
   return (
     <div className={`mx-auto max-w-3xl px-4 py-6 ${SCREEN_ENTER}`}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onSignOut} data-testid="admin-signout" className={NAV_PILL}>
-          Thoát
+        <button type="button" onClick={onSignOut} disabled={signingOut} data-testid="admin-signout" className={NAV_PILL}>
+          {signingOut ? 'Đang đăng xuất...' : 'Thoát'}
         </button>
         {onPractice && (
           <button type="button" onClick={onPractice} data-testid="admin-practice" className={NAV_PILL}>
