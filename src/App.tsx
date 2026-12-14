@@ -256,31 +256,49 @@ export default function App() {
     }
   }
 
+  /* r280: sign-out CTAs (auth chip + leaderboard re-login) can fire on
+     an offline/stalled path - the flush and the remote logout each get
+     a bounded race so the flow always lands on the login screen, and
+     repeat taps are no-ops via the in-flight guard. */
+  const signingOutRef = useRef(false);
+  const SIGN_OUT_FLUSH_TIMEOUT_MS = 5000;
+  const SIGN_OUT_LOGOUT_TIMEOUT_MS = 4000;
+
   async function handleSignOut(): Promise<void> {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
     /* CR-45 (M4): flush while the session is still valid, then unbind,
        then clear the blob - but only when the flush actually reached
        the server. Clearing after a failed/offline flush would destroy
        progress that exists nowhere else; the owner marker keeps the
        blob safe until the same account resumes (and B1's pre-pull
        discard still protects any different account that logs in).
-       logout runs last inside try/finally so local cleanup always
-       happens even if sign-out throws. */
-    const synced = await flushEngagement().catch(() => false);
+       A timed-out flush resolves `false` -> blob preserved (r280). */
+    const synced = await Promise.race([
+      flushEngagement().then(() => true).catch(() => false),
+      new Promise<false>((resolve) => setTimeout(() => resolve(false), SIGN_OUT_FLUSH_TIMEOUT_MS)),
+    ]);
     unbindEngagement();
     if (synced && getOwnerAccountId()) clearEngagementLocal();
     try {
       // r13: remote revocation failures are surfaced, not silently
       // dropped - local cleanup below still runs either way.
-      await logout().catch((e) => console.warn('signOut failed:', e));
-    } finally {
-      // Identity is intentionally unbound here: the auth-change event
-      // from our own sign-out must not trigger the r17 reload - this
-      // tab is already navigating to the login screen.
+      // r280: unbind BEFORE awaiting logout - auth-js fires SIGNED_OUT
+      // subscribers inside _removeSession before logout() resolves, so
+      // doing this in `finally` let the :230 callback see (uid -> null)
+      // and reloadPage() raced the SPA navigation every sign-out.
       boundUidRef.current = null;
+      await Promise.race([
+        logout().catch((e) => console.warn('signOut failed:', e)),
+        new Promise<void>((resolve) => setTimeout(resolve, SIGN_OUT_LOGOUT_TIMEOUT_MS)),
+      ]);
+    } finally {
+      signingOutRef.current = false;
       setMyAccount(null);
       setAllowedGrades(null);
       setBatch(null);
       setSelectedGradeId(null);
+      setLiveLobbyOpen(false);
       setAuthMode('login');
       setScreen('login');
       /* kids-UX dev-review #2: a parent-gate pass is an in-memory
@@ -302,9 +320,16 @@ export default function App() {
     clearParentVerification();
     // External-review r1 #3: a guest session gets its own autoplay ledger.
     __resetInstructionAutoplay();
-    // r279: defense-in-depth - guest mode must never greet a stale
-    // account name or wire arena/live to the previous identity.
+    /* r280: mirror the sign-out teardown - a session-but-no-account
+       entry (:187-195) binds boundUidRef before the user picks guest;
+       leaving it bound makes guest->login-as-other hit the :230
+       reload mid-flow. */
+    boundUidRef.current = null;
+    unbindEngagement();
     setMyAccount(null);
+    setAllowedGrades(null);
+    setBatch(null);
+    setLiveLobbyOpen(false);
     setAuthMode('guest');
     setScreen('grade-select');
   }
@@ -691,12 +716,15 @@ export default function App() {
         initialHubTile={hubOpenTile}
         isGuest={authMode !== 'student'}
         isAdmin={authMode === 'admin'}
-        /* r279: authed modes route through handleSignOut (flush/unbind/
-           clear identity, lands on login) - bare navigation would carry
-           the expired account's stale identity into the login flow. */
-        onLogin={authMode === 'student' || authMode === 'admin'
+        /* r279/r280: students route through handleSignOut (flush/unbind/
+           clear identity, lands on login); guests navigate bare; admins
+           get no CTA - a live teacher session must not be signed out by
+           a student-facing leaderboard prompt. */
+        onLogin={authMode === 'student'
           ? () => void handleSignOut()
-          : () => { setAuthMode('login'); setScreen('login'); }}
+          : authMode === 'guest'
+            ? () => { setAuthMode('login'); setScreen('login'); }
+            : undefined}
         />
         {liveLobbyOpen && myAccount && suspense(
           <ArenaLiveLobby

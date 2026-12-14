@@ -35,6 +35,7 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
   const [loading, setLoading] = useState(false);
   const gen = useRef(0);
   const selectRef = useRef<HTMLSelectElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(async (cid: string) => {
     const g = ++gen.current;
@@ -50,17 +51,21 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
 
   useEffect(() => { void load(classId); }, [classId, load]);
 
-  /* r278: the retry button lives inside the error block - when the
-     retry succeeds the block unmounts and focus would drop to body;
-     return it to the class picker. */
-  const wasError = useRef(false);
+  /* r278/r280: the retry button lives inside the error block - any
+     retry outcome unmounts it mid-flight, dropping focus to body.
+     After a retry-initiated load settles: error again -> focus the
+     remounted retry button; anything else -> focus the picker. */
+  const retried = useRef(false);
   useEffect(() => {
-    if (error) wasError.current = true;
-    else if (wasError.current && !loading && !error) {
-      wasError.current = false;
-      selectRef.current?.focus();
-    }
+    if (!retried.current || loading) return;
+    retried.current = false;
+    (error ? retryRef : selectRef).current?.focus();
   }, [error, loading]);
+
+  const retry = () => {
+    retried.current = true;
+    void load(classId);
+  };
 
   /* CR-160 (edu-research W51 G3): daily-check pattern - a single-class
      teacher never touches the picker, a multi-class teacher reopens to
@@ -118,9 +123,10 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
         <div role="alert" data-testid="trouble-error">
           <p className={`${BODY} text-rose-600`}>Không tải được báo cáo - thử lại nhé.</p>
           <button
+            ref={retryRef}
             type="button"
             data-testid="trouble-retry"
-            onClick={() => void load(classId)}
+            onClick={retry}
             className={`mt-2 ${BTN_SECONDARY_PAPER}`}
           >
             Thử lại

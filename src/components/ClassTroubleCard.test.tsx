@@ -95,6 +95,17 @@ describe('ClassTroubleCard', () => {
     expect(queryByTestId('trouble-error')).toBeNull();
   });
 
+  it('r280 error->error retry focuses the remounted retry button', async () => {
+    vi.mocked(classPracticeTrouble).mockResolvedValue({ data: null, error: 'forbidden' });
+    const { getByTestId } = render(<ClassTroubleCard classes={CLASSES} />);
+    fireEvent.change(getByTestId('trouble-class'), { target: { value: 'c1' } });
+    await waitFor(() => expect(getByTestId('trouble-error')).toBeTruthy());
+
+    fireEvent.click(getByTestId('trouble-retry'));
+    await waitFor(() => expect(classPracticeTrouble).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(document.activeElement).toBe(getByTestId('trouble-retry')));
+  });
+
   it('CR-160 a single class auto-loads without touching the picker', async () => {
     vi.mocked(classPracticeTrouble).mockResolvedValue(ok(REPORT));
     render(<ClassTroubleCard classes={[CLASSES[0]]} />);

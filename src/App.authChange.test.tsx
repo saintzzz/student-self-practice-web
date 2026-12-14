@@ -47,6 +47,8 @@ vi.mock('./lib/practiceResults', () => ({
 }));
 
 import App from './App';
+import { logout } from './lib/auth/practiceAuth';
+import userEvent from '@testing-library/user-event';
 
 afterEach(() => {
   reloadSpy.mockClear();
@@ -77,6 +79,21 @@ describe('App cross-tab auth change (r17)', () => {
     await waitFor(() => expect(screen.getByTestId('grade-card-grade-1')).toBeVisible());
 
     act(() => authCb!({ user: { id: 'user-a' } }));
+    expect(reloadSpy).not.toHaveBeenCalled();
+  });
+
+  it('r280 own sign-out lands on login without the reload race', async () => {
+    /* auth-js awaits SIGNED_OUT subscribers inside _removeSession
+       before logout() resolves - simulate that ordering: the uid is
+       unbound BEFORE the await, so authCb(null) must not reload. */
+    vi.mocked(logout).mockImplementationOnce(async () => {
+      authCb?.(null);
+    });
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('grade-card-grade-1')).toBeVisible());
+
+    await userEvent.click(screen.getByTestId('signout-button'));
+    await waitFor(() => expect(screen.getByTestId('login-username')).toBeTruthy());
     expect(reloadSpy).not.toHaveBeenCalled();
   });
 });
