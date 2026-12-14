@@ -84,4 +84,13 @@ describe('LeaderboardCard (CR-30)', () => {
     expect(screen.queryByTestId('leaderboard-retry')).toBeNull();
     expect(screen.queryByTestId('leaderboard-error')).toBeNull();
   });
+
+  it('r278 unauth with onLogin renders the button and it fires', async () => {
+    fetchLeaderboardMock.mockResolvedValue({ status: 'unauth' });
+    const onLogin = vi.fn();
+    render(<LeaderboardCard gradeId="grade-4" isGuest={false} onLogin={onLogin} />);
+    const btn = await screen.findByTestId('leaderboard-login');
+    await userEvent.click(btn);
+    expect(onLogin).toHaveBeenCalled();
+  });
 });

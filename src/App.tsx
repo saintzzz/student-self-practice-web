@@ -688,7 +688,7 @@ export default function App() {
         initialHubTile={hubOpenTile}
         isGuest={authMode !== 'student'}
         isAdmin={authMode === 'admin'}
-        onLogin={authMode === 'guest' ? () => { setAuthMode('login'); setScreen('login'); } : undefined}
+        onLogin={() => { setAuthMode('login'); setScreen('login'); }}
         />
         {liveLobbyOpen && myAccount && suspense(
           <ArenaLiveLobby

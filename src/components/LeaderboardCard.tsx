@@ -66,9 +66,8 @@ export default function LeaderboardCard({ gradeId, isGuest, onLogin }: Leaderboa
         <div className="mt-3 text-center">
           <p className="text-sm font-semibold text-slate-600">
             {unauth && !isGuest
-              /* r277: an expired signed-in session gets no onLogin
-                 prop (App passes it only for guests) - say what to
-                 do instead of showing a button-less dead end. */
+              /* r278: App now passes onLogin for every auth mode, so
+                 an expired signed-in session gets the real button. */
               ? 'Phiên đăng nhập đã hết - em đăng nhập lại để thi đua nhé.'
               : 'Đăng nhập để thi đua xếp hạng với các bạn cùng lớp nhé!'}
           </p>

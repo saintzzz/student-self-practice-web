@@ -34,6 +34,7 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const gen = useRef(0);
+  const selectRef = useRef<HTMLSelectElement>(null);
 
   const load = useCallback(async (cid: string) => {
     const g = ++gen.current;
@@ -48,6 +49,18 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
   }, []);
 
   useEffect(() => { void load(classId); }, [classId, load]);
+
+  /* r278: the retry button lives inside the error block - when the
+     retry succeeds the block unmounts and focus would drop to body;
+     return it to the class picker. */
+  const wasError = useRef(false);
+  useEffect(() => {
+    if (error) wasError.current = true;
+    else if (wasError.current && !loading && report) {
+      wasError.current = false;
+      selectRef.current?.focus();
+    }
+  }, [error, loading, report]);
 
   /* CR-160 (edu-research W51 G3): daily-check pattern - a single-class
      teacher never touches the picker, a multi-class teacher reopens to
@@ -79,6 +92,7 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
     <div className="mb-4 rounded-2xl bg-sky-50 p-4 ring-1 ring-sky-100" data-testid="class-trouble-card">
       <h3 className="mb-2 text-base font-bold text-sky-900">Điểm yếu của lớp ({WINDOW_DAYS} ngày)</h3>
       <select
+        ref={selectRef}
         data-testid="trouble-class"
         aria-label="Chọn lớp"
         className={`${INPUT} mb-3`}
@@ -106,9 +120,8 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
           <button
             type="button"
             data-testid="trouble-retry"
-            disabled={loading}
             onClick={() => void load(classId)}
-            className={`mt-2 ${BTN_SECONDARY_PAPER} disabled:opacity-60`}
+            className={`mt-2 ${BTN_SECONDARY_PAPER}`}
           >
             Thử lại
           </button>
