@@ -265,14 +265,27 @@ export default function App() {
   const [signingOut, setSigningOut] = useState(false);
   const SIGN_OUT_FLUSH_TIMEOUT_MS = 5000;
 
-  /** r281: race-with-cleanup - the timer is cleared when the promise
-      settles first, so no stray resolve/closures linger. */
+  /** r281/r282: race-with-cleanup - the timer is created before any
+      thenable can attach and is cleared on every settle, so no stray
+      closures linger after sign-out. */
   function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    return Promise.race([
-      p.catch(() => fallback).finally(() => clearTimeout(timer)),
-      new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), ms); }),
-    ]);
+    return new Promise<T>((resolve) => {
+      const timer = setTimeout(() => resolve(fallback), ms);
+      p.then(
+        (v) => { clearTimeout(timer); resolve(v); },
+        () => { clearTimeout(timer); resolve(fallback); },
+      );
+    });
+  }
+
+  /* r282: shared session teardown - the local wipe is synchronous and
+     idempotent; remote revocation uses the token captured BEFORE the
+     wipe so it can only ever hit the session just removed, never a
+     successor. Failures are logged, not swallowed. */
+  async function endSessionLocally(): Promise<void> {
+    const token = (await getSession().catch(() => null))?.access_token;
+    await logoutLocal().catch((e) => console.warn('local signOut failed:', e));
+    if (token) revokeSessionRemotely(token);
   }
 
   async function handleSignOut(): Promise<void> {
@@ -298,11 +311,8 @@ export default function App() {
       boundUidRef.current = null;
       /* r281: local session removal first - synchronous, no server
          wait, kills the stored session so next launch cannot auto-login
-         the previous kid. Remote revocation is token-captured
-         fire-and-forget and cannot touch a successor session. */
-      const token = (await getSession().catch(() => null))?.access_token;
-      await logoutLocal().catch((e) => console.warn('local signOut failed:', e));
-      if (token) revokeSessionRemotely(token);
+         the previous kid. */
+      await endSessionLocally();
     } finally {
       signingOutRef.current = false;
       setSigningOut(false);
@@ -343,12 +353,8 @@ export default function App() {
        local sign-out leaves an orphan session able to auto-login the
        previous account on next launch. Local scope = synchronous, and
        boundUidRef is already null so the :230 watcher stays quiet.
-       Token-captured remote revocation is fire-and-forget. */
-    void (async () => {
-      const token = (await getSession().catch(() => null))?.access_token;
-      await logoutLocal().catch(() => {});
-      if (token) revokeSessionRemotely(token);
-    })();
+       r282: shares endSessionLocally - failures logged, never silent. */
+    void endSessionLocally();
     setMyAccount(null);
     setAllowedGrades(null);
     setBatch(null);
