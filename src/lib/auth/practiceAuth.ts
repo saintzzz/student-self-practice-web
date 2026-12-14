@@ -54,20 +54,69 @@ export async function logoutLocal(): Promise<void> {
   if (error) throw error;
 }
 
+/** r283: bounded race - stragglers/rejects resolve `fallback`, the
+    timer is cleared on every settle. */
+export function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    p.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      () => { clearTimeout(timer); resolve(fallback); },
+    );
+  });
+}
+
 /**
  * r281: remote revocation of a captured access token, fire-and-forget.
  * The bearer is explicit, so it revokes the OLD session server-side
  * and can never touch a successor session - unlike a late-settling
  * global signOut(), which removes whatever session is then stored.
+ * r283: non-2xx resolves `fetch` too - the status is logged (never the
+ * token); `keepalive` lets a same-tick tab close still send it.
  */
 export function revokeSessionRemotely(accessToken: string): void {
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-  if (!url || !key) return;
+  if (!url || !key) {
+    console.warn('remote revoke skipped: Supabase env missing');
+    return;
+  }
   void fetch(`${url}/auth/v1/logout?scope=global`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, apikey: key },
-  }).catch((e) => console.warn('remote revoke failed:', e));
+    keepalive: true,
+  })
+    .then((res) => { if (!res.ok) console.warn(`remote revoke returned ${res.status}`); })
+    .catch((e) => console.warn('remote revoke failed:', e));
+}
+
+/* r283: getSession() can trigger a refresh-token network call for
+   expired sessions - the capture gets a bound so teardown still runs
+   on a stalled school network. */
+const TEARDOWN_CAPTURE_TIMEOUT_MS = 1500;
+
+/**
+ * r281-r283: end the stored session without ever touching a successor.
+ * `expectedUid` is the bound uid captured synchronously BEFORE the
+ * teardown pends - if the stored session resolves to a different user
+ * (a successor signed in mid-flight) the wipe+revoke is skipped whole.
+ * A failed/stalled capture resolves null: the local wipe still runs
+ * (idempotent, no server wait) and remote revoke is skipped since
+ * there is no token to pin it to.
+ */
+export async function endSessionLocally(expectedUid: string | null): Promise<void> {
+  const session = await withTimeout(
+    getSession().catch((e) => { console.warn('session capture failed:', e); return null; }),
+    TEARDOWN_CAPTURE_TIMEOUT_MS,
+    null,
+  );
+  const token = session?.access_token ?? null;
+  if (expectedUid && session && session.user.id !== expectedUid) {
+    console.info('session teardown skipped: stored session changed hands');
+    return;
+  }
+  await logoutLocal().catch((e) => console.warn('local signOut failed:', e));
+  if (token) revokeSessionRemotely(token);
 }
 
 /** CR-17: student self-service PIN change (Supabase password update on the
@@ -79,7 +128,10 @@ export async function changePin(newPin: string): Promise<string | null> {
 }
 
 export async function getSession(): Promise<Session | null> {
-  const { data } = await (await getSupabase()).auth.getSession();
+  /* r283: the error channel was silently discarded - a failed capture
+     is unobservable without this. */
+  const { data, error } = await (await getSupabase()).auth.getSession();
+  if (error) console.warn('getSession failed:', error.message);
   return data.session;
 }
 

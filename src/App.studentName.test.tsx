@@ -23,6 +23,8 @@ vi.mock('./lib/auth/practiceAuth', () => ({
   fetchMyAllowedGrades: vi.fn(async () => ['grade-1', 'grade-2', 'grade-3', 'grade-4', 'grade-5']),
   login: vi.fn(),
   logout: vi.fn(async () => undefined),
+  endSessionLocally: vi.fn(async () => undefined),
+  withTimeout: vi.fn(<T,>(p: Promise<T>) => p),
   changePin: vi.fn(),
   onAuthChange: vi.fn(async () => ({ unsubscribe: () => undefined })),
 }));

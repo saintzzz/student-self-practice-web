@@ -29,6 +29,8 @@ vi.mock('./lib/auth/practiceAuth', () => ({
   logout: vi.fn(async () => undefined),
   logoutLocal: vi.fn(async () => undefined),
   revokeSessionRemotely: vi.fn(),
+  endSessionLocally: vi.fn(async () => undefined),
+  withTimeout: vi.fn(<T,>(p: Promise<T>) => p),
   onAuthChange: vi.fn(async (cb: (s: Session | null) => void) => {
     authCb = cb;
     return { unsubscribe: () => undefined };
@@ -58,7 +60,7 @@ vi.mock('./lib/practiceResults', () => ({
 }));
 
 import App from './App';
-import { logoutLocal } from './lib/auth/practiceAuth';
+import { endSessionLocally } from './lib/auth/practiceAuth';
 import { flushEngagement } from './lib/engagement/sync';
 import { clearEngagementLocal } from './lib/engagement/store';
 import userEvent from '@testing-library/user-event';
@@ -99,9 +101,9 @@ describe('App cross-tab auth change (r17)', () => {
 
   it('r280 own sign-out lands on login without the reload race', async () => {
     /* auth-js awaits SIGNED_OUT subscribers inside _removeSession
-       before logoutLocal() resolves - simulate that ordering: the uid
+       before the teardown resolves - simulate that ordering: the uid
        is unbound BEFORE the await, so authCb(null) must not reload. */
-    vi.mocked(logoutLocal).mockImplementationOnce(async () => {
+    vi.mocked(endSessionLocally).mockImplementationOnce(async () => {
       authCb?.(null);
     });
     render(<App />);

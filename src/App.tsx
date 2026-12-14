@@ -25,10 +25,10 @@ import { isSupabaseConfigured } from './lib/supabase/client';
 import {
   fetchMyAccount,
   fetchMyAllowedGrades,
+  endSessionLocally,
   getSession,
-  logoutLocal,
   onAuthChange,
-  revokeSessionRemotely,
+  withTimeout,
   type PracticeAccount,
 } from './lib/auth/practiceAuth';
 import { reloadPage, reloadPageOnce } from './lib/reload';
@@ -265,29 +265,6 @@ export default function App() {
   const [signingOut, setSigningOut] = useState(false);
   const SIGN_OUT_FLUSH_TIMEOUT_MS = 5000;
 
-  /** r281/r282: race-with-cleanup - the timer is created before any
-      thenable can attach and is cleared on every settle, so no stray
-      closures linger after sign-out. */
-  function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
-    return new Promise<T>((resolve) => {
-      const timer = setTimeout(() => resolve(fallback), ms);
-      p.then(
-        (v) => { clearTimeout(timer); resolve(v); },
-        () => { clearTimeout(timer); resolve(fallback); },
-      );
-    });
-  }
-
-  /* r282: shared session teardown - the local wipe is synchronous and
-     idempotent; remote revocation uses the token captured BEFORE the
-     wipe so it can only ever hit the session just removed, never a
-     successor. Failures are logged, not swallowed. */
-  async function endSessionLocally(): Promise<void> {
-    const token = (await getSession().catch(() => null))?.access_token;
-    await logoutLocal().catch((e) => console.warn('local signOut failed:', e));
-    if (token) revokeSessionRemotely(token);
-  }
-
   async function handleSignOut(): Promise<void> {
     if (signingOutRef.current) return;
     signingOutRef.current = true;
@@ -308,11 +285,15 @@ export default function App() {
       // SIGNED_OUT subscribers inside _removeSession, so a later unbind
       // would let the :230 callback see (uid -> null) and reloadPage()
       // race the SPA navigation.
+      /* r283: the uid is captured synchronously BEFORE the teardown
+         pends - a successor signing in mid-flight makes the stored
+         session change hands and the wipe+revoke is skipped. */
+      const expectedUid = boundUidRef.current;
       boundUidRef.current = null;
       /* r281: local session removal first - synchronous, no server
          wait, kills the stored session so next launch cannot auto-login
          the previous kid. */
-      await endSessionLocally();
+      await endSessionLocally(expectedUid);
     } finally {
       signingOutRef.current = false;
       setSigningOut(false);
@@ -332,7 +313,7 @@ export default function App() {
     }
   }
 
-  function handleGuest(): void {
+  async function handleGuest(): Promise<void> {
     // r5: an account-owned blob (kept after a failed logout sync) must
     // not be what the guest sees. Park it under its owner id - the
     // owner's next login restores it via bindEngagement.
@@ -346,15 +327,17 @@ export default function App() {
        entry (:187-195) binds boundUidRef before the user picks guest;
        leaving it bound makes guest->login-as-other hit the :230
        reload mid-flow. */
-    boundUidRef.current = null;
-    unbindEngagement();
     /* r281: also END the underlying session - :187-195 can arrive with a
        live Supabase session but no account; picking guest without a
        local sign-out leaves an orphan session able to auto-login the
        previous account on next launch. Local scope = synchronous, and
        boundUidRef is already null so the :230 watcher stays quiet.
-       r282: shares endSessionLocally - failures logged, never silent. */
-    void endSessionLocally();
+       r283: awaited before guest mode renders - single-flight, so no
+       login can interleave mid-teardown; bounded internally (~1.5s). */
+    const expectedUid = boundUidRef.current;
+    boundUidRef.current = null;
+    unbindEngagement();
+    await endSessionLocally(expectedUid);
     setMyAccount(null);
     setAllowedGrades(null);
     setBatch(null);
