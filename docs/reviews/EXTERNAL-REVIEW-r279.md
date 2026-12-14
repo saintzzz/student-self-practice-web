@@ -1,0 +1,12 @@
+# External Review - Round 279 (freehand)
+
+Reviewer: freehand (real external run). Scope: commit 46e14d7, HEAD=46e14d7.
+
+External review — commit 46e14d7 (r278 fixes). Two findings; the r278 triage items are only half-fixed.
+
+1. [major] src/App.tsx:691 - `onLogin` is now passed for authed modes too, but it's bare navigation (`setAuthMode('login'); setScreen('login')`), bypassing `handleSignOut` (src/App.tsx:259-293: engagement flush/unbind, Supabase `logout()`, `boundUidRef=null`, `setMyAccount(null)`, `setAllowedGrades(null)`, `setBatch(null)`, `clearParentVerification()`), so an expired signed-in session reaches the login screen still carrying the old identity (also forwarded to ArenaCard at src/components/StartBatchScreen.tsx:347,352). Deterministic repro: expired student → leaderboard "Đăng nhập" → AuthScreen → guest (`handleGuest`, src/App.tsx:295-307, never clears `myAccount`) → grade-select greets "Bé {stale name}" (src/App.tsx:635 → src/components/GradeSelect.tsx:198) and `onArenaLive` stays wired to the stale account (src/App.tsx:680); the different-account re-login path also leaves parent-gate revocation to the r17 reload race the sign-out comment explicitly guards against - fix: pass `() => void handleSignOut()` for `student`/`admin` (it already lands on login and is catch-guarded against an expired token), keep bare navigation for guest only (and optionally `setMyAccount(null)` in `handleGuest` as defense-in-depth).
+
+2. [minor] src/components/ClassTroubleCard.tsx:59 - focus-return requires truthy `report`, but `classPracticeTrouble` legitimately returns `{data: null, error: null}` (src/lib/classTrouble.ts:42,49): error → retry returns null/null → `wasError` stays stuck true, focus remains on `<body>` (the exact bug r278 claims fixed), and the next unrelated successful load yanks focus to the select; no test guards it (src/components/ClassTroubleCard.test.tsx:68 asserts render + call count only, zero `activeElement` assertions in either touched test file) - fix: gate on `wasError.current && !loading && !error` (drop `report`) and assert `document.activeElement === select` in the CR-159 retry test, including the null/null retry outcome.
+
+Verified clean: touched tests pass 17/17 (LeaderboardCard incl. new unauth+onLogin button test; ClassTroubleCard incl. CR-159 retry); `disabled={loading}` removal is correct (block only renders when `!loading && error`); LeaderboardCard gen-ref/drop and no-retry-promise locked copy unchanged.
+

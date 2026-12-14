@@ -77,6 +77,22 @@ describe('ClassTroubleCard', () => {
     await waitFor(() => expect(getByTestId('trouble-skills')).toBeTruthy());
     expect(classPracticeTrouble).toHaveBeenCalledTimes(2);
     expect(classPracticeTrouble).toHaveBeenLastCalledWith('c1', 30);
+    // r279: retry success returns focus to the picker, never body.
+    expect(document.activeElement).toBe(getByTestId('trouble-class'));
+  });
+
+  it('r279 a null/null retry outcome still returns focus to the picker', async () => {
+    vi.mocked(classPracticeTrouble)
+      .mockResolvedValueOnce({ data: null, error: 'forbidden' })
+      .mockResolvedValue({ data: null, error: null });
+    const { getByTestId, queryByTestId } = render(<ClassTroubleCard classes={CLASSES} />);
+    fireEvent.change(getByTestId('trouble-class'), { target: { value: 'c1' } });
+    await waitFor(() => expect(getByTestId('trouble-error')).toBeTruthy());
+
+    fireEvent.click(getByTestId('trouble-retry'));
+    await waitFor(() => expect(classPracticeTrouble).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(document.activeElement).toBe(getByTestId('trouble-class')));
+    expect(queryByTestId('trouble-error')).toBeNull();
   });
 
   it('CR-160 a single class auto-loads without touching the picker', async () => {

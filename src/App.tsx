@@ -302,6 +302,9 @@ export default function App() {
     clearParentVerification();
     // External-review r1 #3: a guest session gets its own autoplay ledger.
     __resetInstructionAutoplay();
+    // r279: defense-in-depth - guest mode must never greet a stale
+    // account name or wire arena/live to the previous identity.
+    setMyAccount(null);
     setAuthMode('guest');
     setScreen('grade-select');
   }
@@ -688,7 +691,12 @@ export default function App() {
         initialHubTile={hubOpenTile}
         isGuest={authMode !== 'student'}
         isAdmin={authMode === 'admin'}
-        onLogin={() => { setAuthMode('login'); setScreen('login'); }}
+        /* r279: authed modes route through handleSignOut (flush/unbind/
+           clear identity, lands on login) - bare navigation would carry
+           the expired account's stale identity into the login flow. */
+        onLogin={authMode === 'student' || authMode === 'admin'
+          ? () => void handleSignOut()
+          : () => { setAuthMode('login'); setScreen('login'); }}
         />
         {liveLobbyOpen && myAccount && suspense(
           <ArenaLiveLobby

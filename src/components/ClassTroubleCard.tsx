@@ -56,11 +56,11 @@ export default function ClassTroubleCard({ classes }: { classes: PracticeClass[]
   const wasError = useRef(false);
   useEffect(() => {
     if (error) wasError.current = true;
-    else if (wasError.current && !loading && report) {
+    else if (wasError.current && !loading && !error) {
       wasError.current = false;
       selectRef.current?.focus();
     }
-  }, [error, loading, report]);
+  }, [error, loading]);
 
   /* CR-160 (edu-research W51 G3): daily-check pattern - a single-class
      teacher never touches the picker, a multi-class teacher reopens to
