@@ -93,7 +93,7 @@ describe('ArenaLiveLobby (CR-97)', () => {
     ]);
     await waitFor(() => expect(screen.getByTestId('arena-live-start')).toBeEnabled());
     fireEvent.click(screen.getByTestId('arena-live-start'));
-    await waitFor(() => expect(onStart).toHaveBeenCalledWith({ roomId: 'room-1', code: 'ABC123', seed: ROOM.seed, gradeId: 'grade-3' }));
+    await waitFor(() => expect(onStart).toHaveBeenCalledWith({ roomId: 'room-1', code: 'ABC123', seed: ROOM.seed, gradeId: 'grade-3', programId: 'english' }));
     expect(liveRoomStart).toHaveBeenCalledWith('room-1');
     expect(fakeChannel.send).toHaveBeenCalledWith({ type: 'start' });
   });
@@ -126,7 +126,7 @@ describe('ArenaLiveLobby (CR-97)', () => {
     // must find 'racing' and launch.
     vi.mocked(liveRoomState).mockResolvedValue({ status: 'racing', hostId: 'host-id', players: [] });
     await waitFor(
-      () => expect(onStart).toHaveBeenCalledWith({ roomId: 'room-1', code: 'ABC123', seed: ROOM.seed, gradeId: 'grade-3' }),
+      () => expect(onStart).toHaveBeenCalledWith({ roomId: 'room-1', code: 'ABC123', seed: ROOM.seed, gradeId: 'grade-3', programId: 'english' }),
       { timeout: 10_000 },
     );
   });
@@ -149,6 +149,36 @@ describe('ArenaLiveLobby (CR-97)', () => {
     handlers?.onRoster?.([{ id: 'me-id', name: 'Minh', score: null, timeMs: null, finished: false }]);
     await waitFor(() => expect(screen.getByTestId('arena-live-create')).toBeInTheDocument());
     expect(screen.getByText(/Chủ phòng đã rời/)).toBeInTheDocument();
+  });
+
+  it('CR-143: host picks Toán - create passes programId, onStart ctx carries it', async () => {
+    vi.mocked(liveRoomCreate).mockResolvedValue({ ...ROOM, programId: 'math-vi' });
+    vi.mocked(liveRoomStart).mockResolvedValue(ROOM.seed);
+    const onStart = vi.fn();
+    render(<ArenaLiveLobby gradeId="grade-3" me={ME} onStart={onStart} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('arena-live-program-math-vi'));
+    fireEvent.click(screen.getByTestId('arena-live-create'));
+    await waitFor(() => expect(liveRoomCreate).toHaveBeenCalledWith('grade-3', 'math-vi'));
+    expect(screen.getByTestId('arena-live-program-label')).toHaveTextContent('Toán');
+    handlers?.onRoster?.([
+      { id: 'me-id', name: 'Minh', score: null, timeMs: null, finished: false },
+      { id: 'p2', name: 'Lan', score: null, timeMs: null, finished: false },
+    ]);
+    await waitFor(() => expect(screen.getByTestId('arena-live-start')).toBeEnabled());
+    fireEvent.click(screen.getByTestId('arena-live-start'));
+    await waitFor(() => expect(onStart).toHaveBeenCalledWith({ roomId: 'room-1', code: 'ABC123', seed: ROOM.seed, gradeId: 'grade-3', programId: 'math-vi' }));
+  });
+
+  it('CR-143: joiner inherits the room program - a Toán room launches Toán', async () => {
+    vi.mocked(liveRoomJoin).mockResolvedValue({ ...ROOM, hostId: 'host-id', hostName: 'An', programId: 'math-vi' });
+    const onStart = vi.fn();
+    render(<ArenaLiveLobby gradeId="grade-3" me={ME} onStart={onStart} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('arena-live-code-input'), { target: { value: 'ABC123' } });
+    fireEvent.click(screen.getByTestId('arena-live-join'));
+    await waitFor(() => expect(screen.getByTestId('arena-live-program-label')).toHaveTextContent('Toán'));
+    vi.mocked(liveRoomState).mockResolvedValue({ status: 'racing', hostId: 'host-id', players: [] });
+    handlers?.onStart?.();
+    await waitFor(() => expect(onStart).toHaveBeenCalledWith({ roomId: 'room-1', code: 'ABC123', seed: ROOM.seed, gradeId: 'grade-3', programId: 'math-vi' }));
   });
 
   it('unmount in the waiting room releases the membership row', async () => {

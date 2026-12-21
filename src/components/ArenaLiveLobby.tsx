@@ -25,10 +25,13 @@ export default function ArenaLiveLobby({
 }: {
   gradeId: string;
   me: { id: string; name: string };
-  onStart: (ctx: { roomId: string; code: string; seed: string; gradeId: string }) => void;
+  onStart: (ctx: { roomId: string; code: string; seed: string; gradeId: string; programId: string }) => void;
   onClose: () => void;
 }) {
   const [mode, setMode] = useState<'menu' | 'lobby'>('menu');
+  /** CR-143: host picks the race's program at create - joiners inherit
+   *  the room's program_id (never their local context). */
+  const [programId, setProgramId] = useState<'english' | 'math-vi'>('english');
   const [code, setCode] = useState('');
   const [room, setRoom] = useState<LiveRoom | null>(null);
   const [roster, setRoster] = useState<LivePlayer[]>([]);
@@ -92,13 +95,13 @@ export default function ArenaLiveLobby({
     if (st?.status !== 'racing' || launchedRef.current) return;
     launchedRef.current = true;
     roomRef.current = { ...r, status: 'racing' };
-    onStart({ roomId: r.id, code: r.code, seed: r.seed, gradeId: r.gradeId });
+    onStart({ roomId: r.id, code: r.code, seed: r.seed, gradeId: r.gradeId, programId: r.programId });
   }
 
   async function handleCreate(): Promise<void> {
     setBusy(true);
     setError(null);
-    const r = await liveRoomCreate(gradeId, 'english');
+    const r = await liveRoomCreate(gradeId, programId);
     if (!r) {
       setBusy(false);
       setError('Không tạo được phòng. Em đang có phòng mở hoặc mất mạng - thử lại nhé.');
@@ -160,7 +163,7 @@ export default function ArenaLiveLobby({
     channelRef.current?.send({ type: 'start' });
     launchedRef.current = true;
     roomRef.current = { ...room, status: 'racing' };
-    onStart({ roomId: room.id, code: room.code, seed, gradeId: room.gradeId });
+    onStart({ roomId: room.id, code: room.code, seed, gradeId: room.gradeId, programId: room.programId });
   }
 
   const isHost = isHostNow;
@@ -187,6 +190,30 @@ export default function ArenaLiveLobby({
 
         {mode === 'menu' && (
           <div className="mt-5 space-y-3">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Môn thi</div>
+              <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label="Môn thi">
+                {([
+                  { id: 'english', label: 'Tiếng Anh' },
+                  { id: 'math-vi', label: 'Toán' },
+                ] as const).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-testid={`arena-live-program-${p.id}`}
+                    aria-pressed={programId === p.id}
+                    onClick={() => setProgramId(p.id)}
+                    className={`rounded-xl px-3 py-2.5 text-sm font-extrabold ring-1 transition-colors ${
+                      programId === p.id
+                        ? 'bg-amber-400 text-slate-900 ring-amber-300'
+                        : 'bg-[#16232e] text-slate-300 ring-white/10 hover:bg-[#1d2d3a]'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <button
               type="button"
               data-testid="arena-live-create"
@@ -224,6 +251,9 @@ export default function ArenaLiveLobby({
               <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Mã phòng - đọc cho bạn bè</div>
               <div data-testid="arena-live-code" className="mt-1 font-mono text-3xl font-extrabold tracking-[0.35em] text-amber-300">
                 {room.code}
+              </div>
+              <div data-testid="arena-live-program-label" className="mt-1 text-xs font-bold text-slate-400">
+                Môn: {room.programId === 'math-vi' ? 'Toán' : 'Tiếng Anh'}
               </div>
             </div>
             <div className="mt-4">

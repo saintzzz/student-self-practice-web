@@ -48,6 +48,12 @@ export interface QbRow {
 
 export type BankMode = 'practice' | 'mock';
 
+/** CR-128 r175-2 / CR-143: programs with no bundled pool - the only
+ *  way to build their question set is a bank fetch (or a server-side
+ *  snapshot for fixed forms like arena rooms). Seeded local
+ *  generation throws for these. */
+export const BANK_ONLY_PROGRAMS: ReadonlySet<ExamProgramId> = new Set<ExamProgramId>(['math-vi']);
+
 /** Program id <-> bank subject: trung nhau ngoai tru 'english' = 'english'. */
 const SUBJECTS: Record<ExamProgramId, QbRow['subject']> = {
   english: 'english',

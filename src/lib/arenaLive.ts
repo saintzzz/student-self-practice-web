@@ -117,6 +117,22 @@ export async function liveRoomLeave(roomId: string): Promise<void> {
   }
 }
 
+/** CR-143: bank-only programs can't regenerate from the seed - the
+ *  room snapshots its question set at create and every member pulls
+ *  the identical fixed form here (member-only RPC, keyless rows).
+ *  Returns the raw QbRows for the caller to map through
+ *  toExamQuestion; null on error/guest/non-member. */
+export async function liveRoomQuestions(roomId: string): Promise<import('./qb/bank').QbRow[] | null> {
+  try {
+    if (!(await getSession())) return null;
+    const { data, error } = await (await getSupabase()).rpc('arena_live_questions', { p_room_id: roomId });
+    if (error || !data) return null;
+    return data as import('./qb/bank').QbRow[];
+  } catch {
+    return null;
+  }
+}
+
 export async function liveRoomState(roomId: string): Promise<{ status: string; hostId: string; players: LivePlayer[] } | null> {
   try {
     if (!(await getSession())) return null;

@@ -33,10 +33,11 @@ import { refreshServerStreak } from '../lib/engagement/serverStreak';
 import StreakMilestoneToast from './StreakMilestoneToast';
 import { getSession } from '../lib/auth/practiceAuth';
 import { arenaAccept, arenaCreate, botGhost, type ArenaDuelResult } from '../lib/arena';
-import { liveRoomFinish, liveRoomLeave, liveRoomState, subscribeLiveRoom, type LiveChannel, type LivePlayer } from '../lib/arenaLive';
+import { liveRoomFinish, liveRoomLeave, liveRoomQuestions, liveRoomState, subscribeLiveRoom, type LiveChannel, type LivePlayer } from '../lib/arenaLive';
 import { recordArenaDuel, type Sticker } from '../lib/engagement/store';
 import { captureExamWrongAnswers, unbankQuestion } from '../lib/exam/examSession';
 import {
+  BANK_ONLY_PROGRAMS,
   createExamFromAssignment,
   createExamFromBank,
   gradeNumber,
@@ -45,6 +46,7 @@ import {
   resolveBankVerdicts,
   scoreBankAttempts,
   teachBankQuestion,
+  toExamQuestion,
   type TeachResult,
 } from '../lib/qb/bank';
 import { assignmentSubmit } from '../lib/assignments';
@@ -573,6 +575,47 @@ export default function ExamScreen({ programId, gradeId, gradeLabel, studentName
       // same features, only the sitting length scales.
       const gradeConfig = examConfigForGrade(gradeId);
       const count = isArena ? ARENA_QUESTION_COUNT : isPractice ? gradeConfig.drillCount : undefined;
+      // CR-143: bank-only programs cannot regenerate a set from the
+      // seed - the room snapshots its questions at create and every
+      // racer pulls the identical fixed form (member-only RPC). The
+      // seed path stays for bundled programs.
+      if (isArena && arena?.kind === 'live' && arena.liveRoomId && BANK_ONLY_PROGRAMS.has(programId)) {
+        if (!isSupabaseConfigured()) {
+          setLoadError(true);
+          return;
+        }
+        setLoadingBank(true);
+        setLoadError(false);
+        try {
+          const rows = await liveRoomQuestions(arena.liveRoomId);
+          const questions = (rows ?? []).map(toExamQuestion).filter((q): q is ExamQuestion => q !== null);
+          if (questions.length === 0) {
+            setLoadError(true);
+            return;
+          }
+          setExam({
+            programId,
+            gradeId,
+            questions,
+            answers: questions.map(() => null),
+            currentIndex: 0,
+            startedAtMs: Date.now(),
+            timeLimitSec: gradeConfig.examTimeSec,
+            finishedAtMs: null,
+          });
+          setNow(Date.now());
+          setStripOffset(0);
+          setVerdict(null);
+          setCombo(0);
+          creditedRef.current = new Set<string | number>();
+          return;
+        } catch {
+          setLoadError(true);
+          return;
+        } finally {
+          setLoadingBank(false);
+        }
+      }
       // CR-48 phase 4: practice/exam ONLY draw from the canonical V6
       // bank (publicationPolicy + variant-group enforced server-side);
       // the bundled bank is retired for these modes. Guests reach the
