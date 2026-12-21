@@ -2,6 +2,7 @@
  *  Server re-checks role/enrollment/ownership in every RPC. */
 
 import { getSupabase } from './supabase/client';
+import { errorMessage as msg, tryRpcClient as tryClient } from './supabase/rpc-client';
 
 export type AssignmentState = 'upcoming' | 'open' | 'in_progress' | 'done' | 'late-open' | 'closed';
 
@@ -81,9 +82,6 @@ export interface AssignmentReport {
   skill_students?: ReportSkillStudentRow[];
 }
 
-const msg = (e: unknown): string =>
-  e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : 'unknown';
-
 export async function assignmentCreate(
   classId: string,
   title: string,
@@ -105,18 +103,6 @@ export async function assignmentCreate(
     return { id: String(data) };
   } catch (e) {
     return { error: msg(e) };
-  }
-}
-
-/** Resolve the client; null = unconfigured/guest (a legitimate empty
- *  result, not an error). The `rpc` typeof check also keeps older test
- *  mocks that return a bare undefined client safe. */
-async function tryClient(): Promise<{ rpc: (fn: string, args?: Record<string, unknown>) => Promise<unknown> } | null> {
-  try {
-    const supa = (await getSupabase()) as { rpc?: unknown } | null | undefined;
-    return supa && typeof supa.rpc === 'function' ? (supa as never) : null;
-  } catch {
-    return null;
   }
 }
 

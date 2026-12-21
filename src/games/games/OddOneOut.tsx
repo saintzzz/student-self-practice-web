@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getWordVisual } from '../../lib/emoji/wordVisual';
 import { oddOneOutRounds } from '../sources';
-import { GameRoundDots, gameVerdictSfx } from '../mechanics';
+import { GameRoundDots } from '../mechanics';
 import { specFor } from '../levels';
-import { ComboMeter, HeartMeter, useCombo, useGameLives } from '../lives';
+import { ComboMeter, HeartMeter } from '../lives';
+import { useOnePickGame } from '../useOnePickGame';
 import type { GameProps } from '../types';
 import { EmojiVisual } from '../../components/EmojiVisual';
 
@@ -21,54 +22,15 @@ export default function OddOneOut({ grade, seed, level, onEnd }: GameProps) {
     () => oddOneOutRounds(grade.id, seed, spec.rounds),
     [grade.id, seed, spec.rounds],
   );
-  const [round, setRound] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [wrongPicks, setWrongPicks] = useState<number[]>([]);
-  const [lock, setLock] = useState(false);
-  const lives = useGameLives(spec.lives);
-  const combo = useCombo();
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
-
+  const { q, round, wrongPicks, lock, lives, combo, pick } =
+    useOnePickGame({ spec, rounds, onEnd });
   /* CR-144 (art audit F-03): the whole option set only shows audited art
      when every word resolves to an image - same all-or-nothing law as
      ListeningImageChoiceQuestion. r222: a load failure drops the set too.
      r223: hooks must sit above the early return. */
   const [artFailed, setArtFailed] = useState(false);
-  const q = rounds[Math.min(round, rounds.length - 1)];
   useEffect(() => setArtFailed(false), [q]);
   if (!q) return null;
-
-  const nextRound = (newCorrect: number) => {
-    if (round + 1 >= rounds.length) {
-      onEnd({ points: newCorrect, maxPoints: rounds.length, correctCount: newCorrect, attempted: rounds.length });
-      return;
-    }
-    setRound(round + 1);
-    setWrongPicks([]);
-    setLock(false);
-  };
-
-  const pick = (index: number) => {
-    if (lock) return;
-    const correct = index === q.correctIndex;
-    gameVerdictSfx(correct);
-    if (correct) combo.hit(); else combo.miss();
-    setLock(true);
-    const newCorrect = correctCount + (correct ? 1 : 0);
-    setCorrectCount(newCorrect);
-    if (!correct) {
-      setWrongPicks([index]);
-      if (lives.lose() <= 0) {
-        timerRef.current = setTimeout(
-          () => onEnd({ points: newCorrect, maxPoints: rounds.length, correctCount: newCorrect, attempted: round + 1 }),
-          750,
-        );
-        return;
-      }
-    }
-    timerRef.current = setTimeout(() => nextRound(newCorrect), 750);
-  };
 
   const oddAllArt =
     !artFailed && q.words.every((word) => getWordVisual(word.id)?.imageUrl);

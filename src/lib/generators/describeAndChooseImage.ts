@@ -3,6 +3,7 @@ import { isCountingEligibleWord } from '../content/imageSemantics';
 import { pickDistinct, seededShuffleIndices } from '../prng';
 import { buildDistractorOptions } from './countingImageDistractors';
 import { formatCountLabel } from './countingImage';
+import { article } from './article';
 
 /** Counts used for `count` items - same 1-5 spread as counting-image (plan.md v3/v5). */
 const COUNT_SPREAD = [1, 2, 3, 4, 5];
@@ -10,23 +11,6 @@ const COUNT_SPREAD = [1, 2, 3, 4, 5];
 /** Counts used for a negation item's 3 "has the negated word" distractors (plan.md v5 "Round 4 Negation Design"). */
 const NEGATION_COUNTS = [1, 2, 3, 4];
 
-const VOWEL_LETTERS = new Set(['a', 'e', 'i', 'o', 'u']);
-
-/** Same sound-based rule as listeningSentenceFillBlank.article - 'a' for
- * /ju:/ onsets and 'one', 'an' for silent-h onsets. */
-const ARTICLE_A_WORDS = new Set(['one', 'once', 'unicorn', 'uniform', 'university', 'user', 'ukelele', 'euro', 'eucalyptus', 'ufo']);
-const ARTICLE_AN_WORDS = new Set(['hour', 'honest', 'honor', 'heir', 'hourglass', 'x-ray', 'xray']);
-
-function article(word: string): 'a' | 'an' {
-  const full = word.trim().toLowerCase();
-  if (ARTICLE_A_WORDS.has(full)) return 'a';
-  if (ARTICLE_AN_WORDS.has(full)) return 'an';
-  const token = full.split(/[\s-]/)[0]!;
-  if (ARTICLE_A_WORDS.has(token)) return 'a';
-  if (ARTICLE_AN_WORDS.has(token)) return 'an';
-  const firstLetter = token.charAt(0);
-  return VOWEL_LETTERS.has(firstLetter) ? 'an' : 'a';
-}
 
 function toOption(word: VocabWord, count: number): CountingImageOption {
   return { word: word.word, plural: word.plural ?? `${word.word}s`, emoji: word.emoji, count, wordId: word.id };

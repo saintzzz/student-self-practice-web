@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { getWordVisual } from '../../lib/emoji/wordVisual';
 import { missingLetterRounds } from '../sources';
-import { GameRoundDots, ModelSpeaker, WordChoiceField, gameVerdictSfx } from '../mechanics';
+import { GameRoundDots, ModelSpeaker, WordChoiceField } from '../mechanics';
 import { specFor } from '../levels';
-import { ComboMeter, HeartMeter, useCombo, useGameLives } from '../lives';
+import { ComboMeter, HeartMeter } from '../lives';
+import { useOnePickGame } from '../useOnePickGame';
 import type { GameProps } from '../types';
 import { EmojiVisual } from '../../components/EmojiVisual';
 
@@ -21,49 +22,10 @@ export default function MissingLetter({ grade, seed, level, onEnd }: GameProps) 
     () => missingLetterRounds(grade.id, seed, spec.rounds),
     [grade.id, seed, spec.rounds],
   );
-  const [round, setRound] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [wrongPicks, setWrongPicks] = useState<number[]>([]);
-  const [lock, setLock] = useState(false);
-  const lives = useGameLives(spec.lives);
-  const combo = useCombo();
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
-
-  const q = rounds[Math.min(round, rounds.length - 1)];
+  const { q, round, wrongPicks, lock, lives, combo, pick } =
+    useOnePickGame({ spec, rounds, onEnd });
   if (!q) return null;
   const visual = getWordVisual(q.word.id);
-
-  const nextRound = (newCorrect: number) => {
-    if (round + 1 >= rounds.length) {
-      onEnd({ points: newCorrect, maxPoints: rounds.length, correctCount: newCorrect, attempted: rounds.length });
-      return;
-    }
-    setRound(round + 1);
-    setWrongPicks([]);
-    setLock(false);
-  };
-
-  const pick = (index: number) => {
-    if (lock) return;
-    const correct = index === q.correctIndex;
-    gameVerdictSfx(correct);
-    if (correct) combo.hit(); else combo.miss();
-    setLock(true);
-    const newCorrect = correctCount + (correct ? 1 : 0);
-    setCorrectCount(newCorrect);
-    if (!correct) {
-      setWrongPicks([index]);
-      if (lives.lose() <= 0) {
-        timerRef.current = setTimeout(
-          () => onEnd({ points: newCorrect, maxPoints: rounds.length, correctCount: newCorrect, attempted: round + 1 }),
-          750,
-        );
-        return;
-      }
-    }
-    timerRef.current = setTimeout(() => nextRound(newCorrect), 750);
-  };
 
   return (
     <div data-testid="game-missing-letter" className="flex flex-col items-center gap-5">

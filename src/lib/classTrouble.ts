@@ -3,7 +3,7 @@
  *  shape as assignments.ts (unconfigured/guest -> empty ok; RPC error
  *  surfaces as error). */
 
-import { getSupabase } from './supabase/client';
+import { errorMessage as msg, tryRpcClient as tryClient } from './supabase/rpc-client';
 
 export interface TroubleSkillRow {
   skill: string;
@@ -32,19 +32,6 @@ export interface ClassTroubleReport {
   events: number;
   skills: TroubleSkillRow[];
   questions: TroubleQuestionRow[];
-}
-
-const msg = (e: unknown): string =>
-  e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : 'unknown';
-
-/** Resolve the client; null = unconfigured/guest (legitimate empty). */
-async function tryClient(): Promise<{ rpc: (fn: string, args?: Record<string, unknown>) => Promise<unknown> } | null> {
-  try {
-    const supa = (await getSupabase()) as { rpc?: unknown } | null | undefined;
-    return supa && typeof supa.rpc === 'function' ? (supa as never) : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function classPracticeTrouble(
