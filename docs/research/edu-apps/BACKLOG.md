@@ -29,6 +29,12 @@ CR candidates ranked by expected impact x feasibility. Source reports:
 | 16c | **Self-set daily goal** (CR-162) - learner picks 3/5/10 q/day; applies next day | Frontiers 2024 ALT co-regulation: goal prompts -> more problems + higher accuracy at primary; Duolingo signup goal | filed W52 |
 | 16d | **League cohorts / near-me board framing** - cohorts of ~N matched on activity (Duolingo leagues) vs our flat top-10+self | Duolingo vendor A/B D1+, BUT gamification meta: leaderboard+reward elements negative for motivation; MyReadscape g2-3 effort+ via social comparison; our board already self-frames | backlog - large build, thin K-5 evidence; never add demotion pressure without stronger evidence |
 | 17 | **Narrative/comic wrapper** - characters + unit arcs | Beast Academy, Prodigy | deferred - highest content cost |
+| 20 | **Class weekly board** (CR-163) - "Bảng lớp" scope on the leaderboard card; caller's class resolved server-side, same top-N+self semantics | IOE nested cohorts (class->school->xa->tinh->quoc gia): every child tops SOME board; MyReadscape effort+ via social comparison | in-SDLC W53 (implement this cycle) |
+| 21 | **Season arc + weekly appointment** (CR-164) - scheduled weekly đấu trường slot + season Điểm sức mạnh + danh hiệu milestones | VioEdu 25-week season spine (vendor engagement structure, no efficacy study) | filed W53 |
+| 22 | **Post-arena skill readback** (CR-165) - "Kỹ năng của em" per-skill correct/total on the arena result screen, own data only | VioEdu post-match skill report; MyReadscape self-monitoring; data already recorded via recordSkillAnswer | filed W53 |
+| 23 | **1v1 thách đấu quick-match + weekly quota** - "find me an opponent" button, quota uniform for all accounts (never pay-gated) | VioEdu đấu đôi; competition evidence from W52 | backlog - batches with #16 team arena once arena engagement proves out |
+| 24 | **Mixed-subject race** - one race drawing across banks (VioEdu primary duel: math+TV+math-EN+EN) | VioEdu primary duel format | backlog - Tiếng Việt has no bank; novelty unproven |
+| 25 | **Weekly missions** - nhiệm vụ tuần layer on top of daily quests | VioEdu/IOE weekly cadence | backlog - batch into CR-164 design |
 | 18 | **Phenomenon-anchored video units** - Mystery Science analog | BrainPOP transfer ES=1.00 but tied to a produced-video library; Mystery Science itself has no included efficacy study | deferred - highest content cost |
 | 19 | **AI teacher assistant** - Khanmigo-analog question drafting + report summaries | No K-5 outcome evidence; flexible-provider AI rule exists | deferred - scope large, evidence nil |
 
@@ -58,3 +64,6 @@ CR candidates ranked by expected impact x feasibility. Source reports:
 - Variable/mystery reward drops (loot-box harm evidence for children - EU Parliament + AIFS reviews: reliable association with problem-gambling markers; reveal mechanic itself is the hook) - W52
 - Pay-stratified reward rates / paid repair mechanics (Prodigy: members advancing faster for the same work is internalized as rigged; Duolingo earn-back beat paid streak repair) - W52
 - Zero-reset team mechanics in live play (Quizlet Live's wrong-answer-resets-team is the anxiety trigger Wang & Tahir flag - age-wrong for K-5; W52 G7 spec uses summed-individual scoring instead) - W52
+- Lucky-spin / quay thưởng post-match rewards (VioEdu does it; same variable-reward class as the W52 loot-box drop - deterministic, disclosed-odds-only if ever revisited) - W53
+- Pay-stratified competitive quotas (VioEdu free-3/paid-10 duel cap = the Prodigy pattern; any future quota is uniform) - W53
+- In-person supervised exam rounds (IOE vòng cấp trường - org operations, not a product feature) - W53

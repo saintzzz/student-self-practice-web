@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchLeaderboard, type LeaderboardEntry } from '../lib/leaderboard';
+import { fetchClassLeaderboard, fetchLeaderboard, type LeaderboardEntry } from '../lib/leaderboard';
+import { fetchMyClassName } from '../lib/classJoin';
 import { isSupabaseConfigured } from '../lib/supabase/client';
 import { CARD_DAY, BTN_SECONDARY_PAPER, ROW_DAY } from '../lib/ui/tokens';
 import { useViewer } from '../lib/viewer/ViewerContext';
@@ -32,24 +33,46 @@ export default function LeaderboardCard({ gradeId, isGuest, onLogin, signingOut 
   const gen = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  /* CR-163 (W53): enrolled students get a second scope - their own
+     class - shown FIRST because it is the winnable board (IOE's
+     nested-cohort lesson). Non-enrolled callers never see the tab. */
+  const [scope, setScope] = useState<'grade' | 'class'>('grade');
+  const [className, setClassName] = useState<string | null>(null);
+  const [classResolved, setClassResolved] = useState(false);
+
+  useEffect(() => {
+    if (isGuest || !configured) return;
+    let alive = true;
+    void fetchMyClassName().then((name) => {
+      if (!alive) return;
+      setClassName(name);
+      if (name) setScope('class');
+      setClassResolved(true);
+    });
+    return () => { alive = false; };
+  }, [isGuest, configured]);
+
   const load = useCallback(() => {
     const g = ++gen.current;
     setLoaded(false);
     setFailed(false);
     setUnauth(false);
-    void fetchLeaderboard(gradeId).then((res) => {
+    const request = scope === 'class'
+      ? fetchClassLeaderboard()
+      : fetchLeaderboard(gradeId);
+    void request.then((res) => {
       if (g !== gen.current) return;
       if (res.status === 'ok') setEntries(res.rows);
       else if (res.status === 'unauth') setUnauth(true);
       else setFailed(true);
       setLoaded(true);
     });
-  }, [gradeId]);
+  }, [gradeId, scope]);
 
   useEffect(() => {
-    if (isGuest || !configured) return;
+    if (isGuest || !configured || !classResolved) return;
     load();
-  }, [gradeId, isGuest, configured, load]);
+  }, [gradeId, isGuest, configured, classResolved, load]);
 
   /* r276: after a retry-initiated success the error block (and its
      focused button) unmounts - return focus to the card heading. */
@@ -65,6 +88,34 @@ export default function LeaderboardCard({ gradeId, isGuest, onLogin, signingOut 
   return (
     <div data-testid="leaderboard-card" className={`mt-4 ${CARD_DAY} text-left`}>
       <h2 ref={headingRef} tabIndex={-1} className="font-display text-xl font-extrabold text-amber-800"><IconTrophy size={20} className="mr-1.5 inline-block" /> Bảng xếp hạng tuần</h2>
+      {className && !isGuest && (
+        <div className="mt-2 inline-flex rounded-xl bg-sky-100 p-1" role="group" aria-label="Phạm vi xếp hạng">
+          {([
+            { id: 'class', label: 'Lớp tôi' },
+            { id: 'grade', label: 'Toàn khối' },
+          ] as const).map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              data-testid={`leaderboard-scope-${s.id}`}
+              aria-pressed={scope === s.id}
+              onClick={() => setScope(s.id)}
+              className={`min-h-[44px] rounded-lg px-4 py-2 text-sm font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 motion-reduce:transition-none ${
+                scope === s.id
+                  ? 'bg-white text-amber-800 shadow-sm ring-1 ring-amber-300'
+                  : 'text-sky-800/70 hover:text-sky-900'
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {scope === 'class' && className && (
+        <p data-testid="leaderboard-class-name" className="mt-1 text-xs font-bold text-slate-500">
+          {className}
+        </p>
+      )}
       {isGuest || unauth ? (
         <div className="mt-3 text-center">
           <p className="text-sm font-semibold text-slate-600">

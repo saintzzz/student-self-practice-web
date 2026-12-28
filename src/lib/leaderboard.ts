@@ -36,3 +36,23 @@ export async function fetchLeaderboard(gradeId: string, limit = 10): Promise<Lea
     return { status: 'error' };
   }
 }
+
+/**
+ * CR-163 (W53): class-scope weekly board - the caller's own class
+ * resolved server-side from enrollments, same aggregate-only
+ * contract as the grade board. Non-enrolled callers get an empty
+ * ok result; the card hides the scope tab for them entirely.
+ */
+export async function fetchClassLeaderboard(limit = 10): Promise<LeaderboardResult> {
+  try {
+    const session = await getSession();
+    if (!session) return { status: 'unauth' };
+    const { data, error } = await (await getSupabase()).rpc('class_weekly_leaderboard', {
+      p_limit: limit,
+    });
+    if (error) return { status: 'error' };
+    return { status: 'ok', rows: (data ?? []) as LeaderboardEntry[] };
+  } catch {
+    return { status: 'error' };
+  }
+}
